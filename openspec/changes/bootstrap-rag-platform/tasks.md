@@ -1,6 +1,6 @@
 ## 1. 项目骨架与基础设施
 
-- [ ] 1.1 初始化 Python 3.11+ 项目（uv 管理依赖、ruff 配置、目录结构）
+- [ ] 1.1 初始化 Python 3.11+ 项目（conda 虚拟环境、ruff 配置、目录结构）；用 environment.yml 描述 conda 环境，pip 部分以 pip-compile 生成带哈希锁的 requirements.txt 供部署
 - [ ] 1.2 引入 FastAPI、arq、pydantic-settings，建立配置驱动的 settings（含各能力 provider 选择项）
 - [ ] 1.3 编写 Docker Compose，拉起 Milvus standalone、PostgreSQL、Redis
 - [ ] 1.4 配置结构化日志与基础健康检查接口
