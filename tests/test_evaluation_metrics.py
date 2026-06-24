@@ -102,6 +102,22 @@ def test_build_metrics_report_groups_by_bucket() -> None:
     assert report.by_bucket[EvaluationBucket.manual_gold].retrieval_recall == 0.0
 
 
+def test_retrieval_recall_and_gold_hit_rate_are_distinct_for_multi_gold_cases() -> None:
+    report = build_metrics_report(
+        retrieval_results=(
+            RetrievalEvaluationResult(
+                case_id="multi-gold",
+                bucket=EvaluationBucket.manual_gold,
+                retrieved_unit_ids=("gold-1",),
+                gold_unit_ids=("gold-1", "gold-2"),
+            ),
+        )
+    )
+
+    assert report.overall.retrieval_recall == 0.5
+    assert report.overall.gold_hit_rate == 1.0
+
+
 def test_build_metrics_report_groups_by_bm25_leakage_band() -> None:
     report = build_metrics_report(
         retrieval_results=(

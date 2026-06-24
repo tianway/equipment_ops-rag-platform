@@ -105,11 +105,15 @@ async def _segment_supported(
 
 def _structured_unit_supports_claim(claim: str, unit: MilvusRetrievedUnit) -> bool:
     normalized_claim = _normalize_text(claim)
-    return any(
-        _normalize_text(value) in normalized_claim
+    code = _normalize_text(unit.code or "")
+    non_code_values = tuple(
+        _normalize_text(value)
         for value in _structured_field_values(unit)
-        if value
+        if value and _normalize_text(value) != code
     )
+    if any(value in normalized_claim for value in non_code_values):
+        return True
+    return bool(code and normalized_claim == code)
 
 
 def _structured_field_values(unit: MilvusRetrievedUnit) -> tuple[str, ...]:
@@ -119,7 +123,6 @@ def _structured_field_values(unit: MilvusRetrievedUnit) -> tuple[str, ...]:
     field_payload = unit.source_metadata.get("fault_code") or unit.source_metadata.get("parameter")
     if isinstance(field_payload, dict):
         values.extend(str(value) for value in field_payload.values() if value)
-    values.append(unit.text)
     return tuple(values)
 
 

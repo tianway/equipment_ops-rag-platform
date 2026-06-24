@@ -66,6 +66,35 @@ async def test_validate_answer_provenance_uses_judge_for_prose_units() -> None:
 
 
 @pytest.mark.anyio
+async def test_validate_answer_provenance_does_not_use_structured_unit_text_as_field() -> None:
+    fault_unit = _unit(
+        "fault-e05",
+        unit_type="fault_code",
+        code="E05",
+        text="E05 过载。隐藏备注：更换主板。",
+        source_metadata={
+            "fault_code": {
+                "code": "E05",
+                "symptom": "过载",
+                "resolution": "降低负载",
+            }
+        },
+    )
+    llm = FakeChatLLM()
+
+    result = await validate_answer_provenance(
+        GeneratedAnswer(
+            segments=(AnswerSegment(text="E05 应更换主板。", citations=("fault-e05",)),)
+        ),
+        (_context(fault_unit),),
+        llm,
+    )
+
+    assert result.supported is False
+    assert llm.judge_calls == 0
+
+
+@pytest.mark.anyio
 async def test_validate_answer_provenance_refuses_when_all_segments_fail() -> None:
     prose_unit = _unit("chunk-1", unit_type="prose", text="只描述安装步骤。")
     llm = FakeChatLLM(judgements=[GroundednessJudgement(supported=False)])

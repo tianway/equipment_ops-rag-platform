@@ -41,6 +41,7 @@ from equipment_ops_rag_platform.ingestion.tables import (
 from equipment_ops_rag_platform.model_serving import create_embedder
 from equipment_ops_rag_platform.model_serving.ports import Embedder
 from equipment_ops_rag_platform.model_serving.types import ParsedVisualPage
+from equipment_ops_rag_platform.observability.metrics import increment_ingestion_queue_depth
 from equipment_ops_rag_platform.storage.milvus import MilvusManualUnitStore
 
 
@@ -104,6 +105,7 @@ class ArqIngestionTaskQueue:
         redis = await create_pool(_redis_settings(self._settings))
         try:
             await redis.enqueue_job("ingest_document", payload, _job_id=job_id)
+            increment_ingestion_queue_depth(1)
         finally:
             await redis.close()
         return EnqueuedIngestionJob(
@@ -133,7 +135,10 @@ async def ingest_document(
     payload: Mapping[str, object],
 ) -> dict[str, object]:
     pipeline = _pipeline_from_context(ctx)
-    return await pipeline.run(payload)
+    try:
+        return await pipeline.run(payload)
+    finally:
+        increment_ingestion_queue_depth(-1)
 
 
 class IngestionParsedDocument(BaseModel):

@@ -119,7 +119,7 @@ def _compute_metric_set(
     return EvaluationMetricSet(
         case_count=_case_count(retrieval_results, generation_results, domain_results),
         retrieval_recall=_retrieval_recall(retrieval_results),
-        gold_hit_rate=_retrieval_recall(retrieval_results),
+        gold_hit_rate=_gold_hit_rate(retrieval_results),
         mean_reciprocal_rank=_mean_reciprocal_rank(retrieval_results),
         faithfulness_rate=_boolean_rate(result.faithful for result in generation_results),
         correctness_rate=_boolean_rate(result.correct for result in generation_results),
@@ -147,6 +147,18 @@ def _case_count(*result_groups: Sequence[BaseModel]) -> int:
 
 
 def _retrieval_recall(results: Sequence[RetrievalEvaluationResult]) -> float | None:
+    answerable_results = [result for result in results if result.gold_unit_ids]
+    if not answerable_results:
+        return None
+    per_case_recall = [
+        len(set(result.retrieved_unit_ids) & set(result.gold_unit_ids))
+        / len(set(result.gold_unit_ids))
+        for result in answerable_results
+    ]
+    return sum(per_case_recall) / len(per_case_recall)
+
+
+def _gold_hit_rate(results: Sequence[RetrievalEvaluationResult]) -> float | None:
     answerable_results = [result for result in results if result.gold_unit_ids]
     if not answerable_results:
         return None

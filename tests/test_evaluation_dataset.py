@@ -44,6 +44,14 @@ def test_build_evaluation_dataset_keeps_manual_gold_and_negative_buckets() -> No
         question="现场工人问法",
         expected_answer="人工答案",
         gold_unit_ids=("unit-1",),
+        dependencies=(
+            EvaluationDependency(
+                unit_id="unit-1",
+                manual_version="2026.1",
+                parser_version="parser-v1",
+                embedding_model_id="BAAI/bge-m3",
+            ),
+        ),
     )
     negative = NegativeQuestion(
         case_id="negative-near-code",
@@ -74,6 +82,22 @@ def test_build_evaluation_dataset_rejects_mis_bucketed_manual_gold_cases() -> No
                     bucket=EvaluationBucket.negative,
                     question="bad",
                     should_refuse=True,
+                ),
+            ),
+        )
+
+
+def test_build_evaluation_dataset_rejects_manual_gold_without_dependencies() -> None:
+    with pytest.raises(ValueError, match="dependencies"):
+        build_evaluation_dataset(
+            fault_code_units=(),
+            manual_gold_cases=(
+                EvaluationCase(
+                    case_id="manual-1",
+                    bucket=EvaluationBucket.manual_gold,
+                    question="现场工人问法",
+                    expected_answer="人工答案",
+                    gold_unit_ids=("unit-1",),
                 ),
             ),
         )

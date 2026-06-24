@@ -25,6 +25,13 @@ class MetricsRegistry:
     ) -> None:
         self._gauges[(name, _labels_tuple(labels))] = value
 
+    def gauge_value(
+        self,
+        name: str,
+        labels: Mapping[str, str] | None = None,
+    ) -> float:
+        return self._gauges.get((name, _labels_tuple(labels)), 0.0)
+
     def render_prometheus(self) -> str:
         lines: list[str] = []
         for (name, labels), value in sorted(self._counters.items()):
@@ -52,4 +59,14 @@ def _escape_label_value(value: str) -> str:
 
 
 metrics_registry = MetricsRegistry()
-metrics_registry.set_gauge("equipment_ops_ingestion_queue_depth", 0)
+INGESTION_QUEUE_DEPTH_METRIC = "equipment_ops_ingestion_queue_depth"
+metrics_registry.set_gauge(INGESTION_QUEUE_DEPTH_METRIC, 0)
+
+
+def set_ingestion_queue_depth(depth: float) -> None:
+    metrics_registry.set_gauge(INGESTION_QUEUE_DEPTH_METRIC, max(depth, 0.0))
+
+
+def increment_ingestion_queue_depth(delta: float) -> None:
+    current = metrics_registry.gauge_value(INGESTION_QUEUE_DEPTH_METRIC)
+    set_ingestion_queue_depth(current + delta)

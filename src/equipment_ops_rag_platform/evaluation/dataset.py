@@ -99,6 +99,8 @@ def _validate_manual_gold_cases(
             raise ValueError("manual gold cases must use the manual_gold bucket")
         if case.should_refuse:
             raise ValueError("manual gold cases must have an answerable gold target")
+        if not case.dependencies:
+            raise ValueError("manual gold cases must declare dependencies")
     return tuple(manual_gold_cases)
 
 
