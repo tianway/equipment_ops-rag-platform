@@ -66,6 +66,29 @@ async def test_grounded_query_service_refuses_when_no_evidence_found() -> None:
 
 
 @pytest.mark.anyio
+async def test_grounded_query_service_falls_back_when_direct_fault_code_misses() -> None:
+    unit = _prose_unit()
+    store = FakeStore(search_hits=(MilvusSearchHit(unit=unit, score=0.8),))
+    service = GroundedQueryService(
+        store=store,
+        embedder=FakeEmbedder(),
+        reranker=FakeReranker(),
+        llm=FakeLLM(unit.unit_id, "按手册说明排除原因后复位。"),
+    )
+
+    result = await service.answer_query(
+        tenant_id="tenant-1",
+        user_id="user-1",
+        query="E999 故障怎么处理？",
+    )
+
+    assert result.refused is False
+    assert store.lookup_codes == ["E999"]
+    assert store.bm25_queries == ["E999 故障怎么处理？"]
+    assert result.citations[0].unit_id == unit.unit_id
+
+
+@pytest.mark.anyio
 async def test_grounded_query_service_routes_rewritten_query() -> None:
     unit = _fault_unit()
     service = GroundedQueryService(
@@ -118,8 +141,10 @@ class FakeStore:
         self.search_hits = search_hits
         self.bm25_queries: list[str] = []
         self.dense_queries: list[list[float]] = []
+        self.lookup_codes: list[str] = []
 
     def lookup_fault_code(self, *, tenant_id: str, code: str) -> object:
+        self.lookup_codes.append(code)
         return type(
             "Lookup",
             (),

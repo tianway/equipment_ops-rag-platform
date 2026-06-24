@@ -117,16 +117,21 @@ class GroundedQueryService:
         if decision.route is QueryRoute.direct_faq and decision.direct_answer:
             return QueryResult(answer=decision.direct_answer, refused=False)
         if decision.route is QueryRoute.direct_fault_code and decision.fault_code:
-            return self._answer_fault_code(tenant_id=tenant_id, code=decision.fault_code)
+            direct_answer = self._answer_fault_code(
+                tenant_id=tenant_id,
+                code=decision.fault_code,
+            )
+            if direct_answer is not None:
+                return direct_answer
         return await self._answer_from_full_pipeline(
             tenant_id=tenant_id,
             query=generation_input.query,
         )
 
-    def _answer_fault_code(self, *, tenant_id: str, code: str) -> QueryResult:
+    def _answer_fault_code(self, *, tenant_id: str, code: str) -> QueryResult | None:
         lookup = self._store.lookup_fault_code(tenant_id=tenant_id, code=code)
         if not lookup.exact_units:
-            return QueryResult(answer=REFUSAL_MESSAGE, refused=True)
+            return None
 
         answer = assemble_direct_fault_code_answer(lookup)
         return QueryResult(

@@ -10,6 +10,11 @@ from equipment_ops_rag_platform.evaluation.metrics import (
     RetrievalEvaluationResult,
     build_metrics_report,
 )
+from equipment_ops_rag_platform.model_serving.types import (
+    EmbeddingBatch,
+    GroundednessJudgement,
+    RerankResult,
+)
 from equipment_ops_rag_platform.query import GroundedQueryService
 from equipment_ops_rag_platform.storage.milvus.store import (
     FaultCodeLookupResult,
@@ -82,8 +87,15 @@ async def test_public_manual_fault_code_e2e_smoke() -> None:
 
 
 @pytest.mark.anyio
-async def test_public_manual_e2e_smoke_refuses_unknown_fault_code() -> None:
-    service = GroundedQueryService(store=InMemoryManualStore(_load_public_manual_units()))
+async def test_public_manual_e2e_smoke_falls_back_when_fault_code_lookup_misses() -> None:
+    store = InMemoryManualStore(_load_public_manual_units())
+    fallback_unit = store.units_by_code["F1"]
+    service = GroundedQueryService(
+        store=store,
+        embedder=FakeEmbedder(),
+        reranker=FakeReranker(),
+        llm=FakeLLM(fallback_unit.unit_id, "手册建议先检查负载、电机和电缆。"),
+    )
 
     result = await service.answer_query(
         tenant_id="tenant-smoke",
@@ -91,13 +103,17 @@ async def test_public_manual_e2e_smoke_refuses_unknown_fault_code() -> None:
         query="E999 故障怎么处理？",
     )
 
-    assert result.refused is True
-    assert result.citations == ()
+    assert result.refused is False
+    assert store.lookup_codes == ["E999"]
+    assert store.bm25_queries == ["E999 故障怎么处理？"]
+    assert result.citations[0].unit_id == fallback_unit.unit_id
 
 
 class InMemoryManualStore:
     def __init__(self, units: tuple[MilvusRetrievedUnit, ...]) -> None:
-        self._units_by_code = {unit.code: unit for unit in units if unit.code}
+        self.units_by_code = {unit.code: unit for unit in units if unit.code}
+        self.lookup_codes: list[str] = []
+        self.bm25_queries: list[str] = []
 
     def lookup_fault_code(
         self,
@@ -105,7 +121,8 @@ class InMemoryManualStore:
         tenant_id: str,
         code: str,
     ) -> FaultCodeLookupResult:
-        unit = self._units_by_code.get(code)
+        self.lookup_codes.append(code)
+        unit = self.units_by_code.get(code)
         exact_units = (unit,) if unit and unit.tenant_id == tenant_id else ()
         return FaultCodeLookupResult(code=code, exact_units=exact_units)
 
@@ -116,9 +133,59 @@ class InMemoryManualStore:
         query_text: str,
         limit: int,
     ) -> tuple[MilvusSearchHit, ...]:
+        self.bm25_queries.append(query_text)
+        fallback = self.units_by_code.get("F1")
+        return (MilvusSearchHit(unit=fallback, score=0.8),) if fallback else ()
+
+    def search_dense(
+        self,
+        *,
+        tenant_id: str,
+        dense_vector: list[float],
+        limit: int,
+    ) -> tuple[MilvusSearchHit, ...]:
+        return ()
+
+    def get_units_by_ids(
+        self,
+        *,
+        tenant_id: str,
+        unit_ids: tuple[str, ...],
+    ) -> tuple[MilvusRetrievedUnit, ...]:
         return ()
 
 
 def _load_public_manual_units() -> tuple[MilvusRetrievedUnit, ...]:
     raw_units = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
     return tuple(MilvusRetrievedUnit.model_validate(unit) for unit in raw_units)
+
+
+class FakeEmbedder:
+    async def embed_texts(self, texts):
+        return EmbeddingBatch(model_id="BAAI/bge-m3", vectors=[[0.1, 0.2, 0.3] for _ in texts])
+
+
+class FakeReranker:
+    async def rerank(self, query, candidates, *, top_k=None):
+        return [
+            RerankResult(unit_id=candidate.unit_id, score=0.9 - index * 0.1, rank=index + 1)
+            for index, candidate in enumerate(candidates[:top_k])
+        ]
+
+
+class FakeLLM:
+    def __init__(self, cited_unit_id: str, answer: str) -> None:
+        self.cited_unit_id = cited_unit_id
+        self.answer = answer
+
+    async def complete(self, messages, *, response_schema=None) -> str:
+        return (
+            '{"segments":[{"text":"'
+            + self.answer
+            + '","citations":["'
+            + self.cited_unit_id
+            + '"]}]}'
+        )
+
+    async def judge_groundedness(self, claim: str, evidence: str) -> GroundednessJudgement:
+        return GroundednessJudgement(supported=True)
