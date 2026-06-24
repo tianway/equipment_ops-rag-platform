@@ -5,6 +5,13 @@ from hashlib import sha256
 
 from fastapi.testclient import TestClient
 
+from equipment_ops_rag_platform.api.query import get_conversation_store
+from equipment_ops_rag_platform.conversation import (
+    ConversationRole,
+    ConversationSessionKey,
+    ConversationSnapshot,
+    StoredConversationTurn,
+)
 from equipment_ops_rag_platform.main import create_app
 from equipment_ops_rag_platform.query import QueryCitation, QueryResult, get_query_service
 
@@ -34,6 +41,50 @@ class FakeQueryService:
             refused=False,
             citations=(QueryCitation(unit_id="fault-e05", page_numbers=(15,)),),
         )
+
+
+class FakeConversationStore:
+    def __init__(
+        self,
+        *,
+        recent_turns: tuple[StoredConversationTurn, ...] = (),
+        entity_ledger_summary: str = "",
+    ) -> None:
+        self.recent_turns = recent_turns
+        self.entity_ledger_summary = entity_ledger_summary
+        self.loaded_keys: list[ConversationSessionKey] = []
+        self.appended_turns: list[tuple[ConversationSessionKey, object, str | None]] = []
+        self.updated_summaries: list[tuple[ConversationSessionKey, str]] = []
+
+    async def load_snapshot(self, key: ConversationSessionKey):
+        self.loaded_keys.append(key)
+        return ConversationSnapshot(
+            key=key,
+            recent_turns=self.recent_turns,
+            entity_ledger_summary=self.entity_ledger_summary,
+        )
+
+    async def append_turn(
+        self,
+        key: ConversationSessionKey,
+        turn,
+        *,
+        rewritten_query: str | None = None,
+    ):
+        self.appended_turns.append((key, turn, rewritten_query))
+        return StoredConversationTurn(
+            role=turn.role,
+            content=turn.content,
+            turn_index=len(self.appended_turns),
+            rewritten_query=rewritten_query,
+        )
+
+    async def update_entity_ledger_summary(
+        self,
+        key: ConversationSessionKey,
+        summary: str,
+    ) -> None:
+        self.updated_summaries.append((key, summary))
 
 
 def test_query_endpoint_returns_answer_with_citations() -> None:
@@ -79,6 +130,43 @@ def test_query_endpoint_passes_optional_history() -> None:
 
     assert response.status_code == 200
     assert service.calls[0]["history_size"] == "2"
+
+
+def test_query_endpoint_loads_and_persists_server_conversation_history() -> None:
+    app = create_app()
+    service = FakeQueryService()
+    conversation_store = FakeConversationStore(
+        recent_turns=(
+            StoredConversationTurn(
+                role=ConversationRole.user,
+                content="E05 是什么？",
+                turn_index=1,
+            ),
+        )
+    )
+    app.dependency_overrides[get_query_service] = lambda: service
+    app.dependency_overrides[get_conversation_store] = lambda: conversation_store
+    client = TestClient(app)
+
+    response = client.post(
+        "/query",
+        headers=_auth_headers(),
+        json={"query": "这个怎么处理？", "session_id": "session-1"},
+    )
+
+    assert response.status_code == 200
+    assert service.calls[0]["history_size"] == "1"
+    assert conversation_store.loaded_keys == [
+        ConversationSessionKey(
+            tenant_id="tenant-1",
+            user_id="user-1",
+            session_id="session-1",
+        )
+    ]
+    assert [turn.content for _, turn, _ in conversation_store.appended_turns] == [
+        "这个怎么处理？",
+        "E05 表示过载。",
+    ]
 
 
 def test_query_endpoint_requires_authentication() -> None:

@@ -4,6 +4,7 @@ from equipment_ops_rag_platform.conversation.history import (
 )
 from equipment_ops_rag_platform.conversation.rewrite import (
     ContextAwareQueryRewriter,
+    ConversationRole,
     ConversationTurn,
     QueryRewriteResult,
 )
@@ -21,6 +22,7 @@ from equipment_ops_rag_platform.conversation.store import (
 __all__ = [
     "ConversationHistoryManager",
     "ConversationHistoryWindow",
+    "ConversationRole",
     "ConversationSessionKey",
     "ConversationSnapshot",
     "ConversationSafetyFirewall",
