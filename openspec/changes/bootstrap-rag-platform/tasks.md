@@ -70,7 +70,7 @@
 ## 9. 可观测（platform-observability）
 
 - [x] 9.1 接入 Langfuse，记录查询端到端链路（检索/重排/生成/溯源/拒答）与模型成本
-- [ ] 9.2 暴露 Prometheus 指标（请求量/延迟/错误率/队列深度），配 Grafana 看板
+- [x] 9.2 暴露 Prometheus 指标（请求量/延迟/错误率/队列深度），配 Grafana 看板
 
 ## 10. API 与薄前端
 
