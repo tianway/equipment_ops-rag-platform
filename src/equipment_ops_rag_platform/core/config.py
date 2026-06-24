@@ -56,7 +56,7 @@ class Settings(BaseSettings):
     embedding_model_id: str = Field(default="BAAI/bge-m3")
     reranker_model_id: str = Field(default="BAAI/bge-reranker-v2-m3")
     chat_model_id: str = Field(default="qwen3.7-plus")
-    vision_model_id: str = Field(default="qwen3.7-plus")
+    vision_model_id: str = Field(default="qwen-vl-ocr")
     retrieval_fusion_strategy: RetrievalFusionStrategy = RetrievalFusionStrategy.rrf
 
 
