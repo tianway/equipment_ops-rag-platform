@@ -1,0 +1,84 @@
+from pathlib import Path
+
+from equipment_ops_rag_platform.ingestion.quality_dataset import (
+    ExpectedParserTier,
+    ParseQualityPageClass,
+    load_parse_quality_annotations,
+)
+
+DATASET_PATH = (
+    Path(__file__).parent / "fixtures" / "parse_quality" / "manual_page_annotations.json"
+)
+
+
+def test_parse_quality_dataset_is_sized_for_manual_calibration() -> None:
+    annotations = load_parse_quality_annotations(DATASET_PATH)
+
+    assert 20 <= len(annotations) <= 50
+
+
+def test_parse_quality_dataset_covers_required_source_and_page_spectrum() -> None:
+    annotations = load_parse_quality_annotations(DATASET_PATH)
+    vendors = {annotation.source.vendor for annotation in annotations}
+    page_classes = {annotation.page_class for annotation in annotations}
+
+    assert len(vendors) >= 4
+    assert {
+        ParseQualityPageClass.clean_text,
+        ParseQualityPageClass.procedure_text,
+        ParseQualityPageClass.parameter_table,
+        ParseQualityPageClass.fault_code_table,
+        ParseQualityPageClass.troubleshooting_text,
+        ParseQualityPageClass.complex_table,
+    } <= page_classes
+
+
+def test_parse_quality_dataset_marks_fault_tables_for_conservative_upgrade() -> None:
+    annotations = load_parse_quality_annotations(DATASET_PATH)
+    fault_pages = [annotation for annotation in annotations if annotation.fault_table_present]
+
+    assert fault_pages
+    assert all(page.expected_tier is ExpectedParserTier.vision for page in fault_pages)
+    assert all(
+        any(table.table_type == "fault_code" for table in page.expected_tables)
+        for page in fault_pages
+    )
+    fault_tables = [
+        table
+        for page in fault_pages
+        for table in page.expected_tables
+        if table.table_type == "fault_code"
+    ]
+    assert all(any("code" in column for column in table.required_columns) for table in fault_tables)
+    content_columns = {
+        "alarm",
+        "cause",
+        "description",
+        "fault",
+        "fault_name",
+        "action",
+        "what_to_do",
+        "corrective_action",
+        "possible_solutions",
+    }
+    assert all(
+        any(column in content_columns for column in table.required_columns)
+        for table in fault_tables
+    )
+
+
+def test_parse_quality_dataset_contains_cross_page_table_groups() -> None:
+    annotations = load_parse_quality_annotations(DATASET_PATH)
+    groups = {
+        table.cross_page_group
+        for annotation in annotations
+        for table in annotation.expected_tables
+        if table.cross_page_group
+    }
+
+    assert {
+        "rockwell_qs_fault_codes",
+        "omron_q2v_fault_codes",
+        "abb_acs150_fault_messages",
+        "carrier_vfd_fault_codes",
+    } <= groups
