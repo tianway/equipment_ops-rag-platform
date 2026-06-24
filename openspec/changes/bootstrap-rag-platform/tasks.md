@@ -64,7 +64,7 @@
 
 ## 8. 鉴权与多租户（tenant-access-control）
 
-- [ ] 8.1 实现 JWT/OAuth2 认证与受保护接口
+- [x] 8.1 实现 JWT/OAuth2 认证与受保护接口
 - [ ] 8.2 实现租户级资源隔离：tenant_id 作 Milvus partition key + Postgres 各表带 tenant_id；过滤下推、检索在租户内排序取 top-k；arq 任务携带租户上下文；加一条跨租户隔离负例测试
 
 ## 9. 可观测（platform-observability）

@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from pydantic import BaseModel
 
+from equipment_ops_rag_platform.core.auth import AuthenticatedPrincipal, require_principal
 from equipment_ops_rag_platform.ingestion import (
     EnqueuedIngestionJob,
     IngestionJobState,
@@ -28,6 +29,7 @@ class IngestionStatusResponse(BaseModel):
 
 @router.post("/jobs", response_model=SubmitIngestionResponse, status_code=status.HTTP_202_ACCEPTED)
 async def submit_ingestion_job(
+    principal: Annotated[AuthenticatedPrincipal, Depends(require_principal)],
     queue: Annotated[IngestionTaskQueue, Depends(get_ingestion_task_queue)],
     tenant_id: Annotated[str, Form()],
     file: Annotated[UploadFile, File()],
@@ -51,6 +53,7 @@ async def submit_ingestion_job(
 @router.get("/jobs/{job_id}", response_model=IngestionStatusResponse)
 async def get_ingestion_job_status(
     job_id: str,
+    principal: Annotated[AuthenticatedPrincipal, Depends(require_principal)],
     queue: Annotated[IngestionTaskQueue, Depends(get_ingestion_task_queue)],
 ) -> IngestionStatusResponse:
     state = await queue.get_job_status(job_id)

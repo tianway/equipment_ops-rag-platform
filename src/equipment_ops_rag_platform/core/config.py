@@ -30,6 +30,7 @@ class Settings(BaseSettings):
 
     api_host: str = "0.0.0.0"
     api_port: int = 8000
+    auth_jwt_secret: str = "dev-only-change-me"
 
     postgres_dsn: str = "postgresql://equipment_ops:equipment_ops@localhost:5432/equipment_ops"
     redis_host: str = "localhost"

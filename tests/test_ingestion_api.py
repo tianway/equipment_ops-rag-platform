@@ -1,4 +1,8 @@
 import hashlib
+import hmac
+import json
+from base64 import urlsafe_b64encode
+from hashlib import sha256
 
 from fastapi.testclient import TestClient
 
@@ -50,6 +54,7 @@ def test_submit_ingestion_job_returns_accepted_status() -> None:
 
     response = client.post(
         "/ingestion/jobs",
+        headers=_auth_headers(),
         data={"tenant_id": "tenant-1"},
         files={"file": ("manual.pdf", b"pdf-bytes", "application/pdf")},
     )
@@ -72,6 +77,7 @@ def test_submit_ingestion_job_rejects_empty_file() -> None:
 
     response = client.post(
         "/ingestion/jobs",
+        headers=_auth_headers(),
         data={"tenant_id": "tenant-1"},
         files={"file": ("manual.pdf", b"", "application/pdf")},
     )
@@ -79,12 +85,48 @@ def test_submit_ingestion_job_rejects_empty_file() -> None:
     assert response.status_code == 400
 
 
+def test_submit_ingestion_job_rejects_missing_token() -> None:
+    app = create_app()
+    app.dependency_overrides[get_ingestion_task_queue] = lambda: FakeIngestionQueue()
+    client = TestClient(app)
+
+    response = client.post(
+        "/ingestion/jobs",
+        data={"tenant_id": "tenant-1"},
+        files={"file": ("manual.pdf", b"pdf-bytes", "application/pdf")},
+    )
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
 def test_get_ingestion_job_status() -> None:
     app = create_app()
     app.dependency_overrides[get_ingestion_task_queue] = lambda: FakeIngestionQueue()
     client = TestClient(app)
 
-    response = client.get("/ingestion/jobs/job-1")
+    response = client.get("/ingestion/jobs/job-1", headers=_auth_headers())
 
     assert response.status_code == 200
     assert response.json() == {"job_id": "job-1", "status": "queued"}
+
+
+def _auth_headers() -> dict[str, str]:
+    return {"Authorization": f"Bearer {_jwt({'sub': 'user-1', 'tenant_id': 'tenant-1'})}"}
+
+
+def _jwt(payload: dict[str, object], secret: str = "dev-only-change-me") -> str:
+    header = {"alg": "HS256", "typ": "JWT"}
+    header_segment = _b64_json(header)
+    payload_segment = _b64_json(payload)
+    signed_payload = f"{header_segment}.{payload_segment}".encode("ascii")
+    signature = hmac.new(secret.encode("utf-8"), signed_payload, sha256).digest()
+    return f"{header_segment}.{payload_segment}.{_b64(signature)}"
+
+
+def _b64_json(payload: dict[str, object]) -> str:
+    return _b64(json.dumps(payload, separators=(",", ":")).encode("utf-8"))
+
+
+def _b64(payload: bytes) -> str:
+    return urlsafe_b64encode(payload).decode("ascii").rstrip("=")
