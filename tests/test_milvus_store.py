@@ -80,6 +80,11 @@ class FakeMilvusClient:
                 _milvus_entity("fault-e05", code="E05", parent_unit_id="table-1"),
                 _milvus_entity("fault-e06", code="E06", parent_unit_id="table-1"),
             ]
+        if 'unit_id in ["parent-1", "parent-2"]' in filter:
+            return [
+                _milvus_entity("parent-1", code=None),
+                _milvus_entity("parent-2", code=None),
+            ]
         return []
 
     def search(
@@ -228,6 +233,24 @@ def test_milvus_store_runs_bm25_search_on_sparse_vector() -> None:
     assert search["limit"] == 2
 
 
+def test_milvus_store_gets_units_by_ids_with_tenant_and_version_filters() -> None:
+    client = FakeMilvusClient(collection_exists=True)
+    store = MilvusManualUnitStore(uri="http://localhost:19530", client=client)
+
+    units = store.get_units_by_ids(
+        tenant_id="tenant-1",
+        unit_ids=("parent-1", "parent-2", "parent-1"),
+        current_manual_version="2026.1",
+    )
+
+    assert [unit.unit_id for unit in units] == ["parent-1", "parent-2"]
+    query_filter = client.queries[0]["filter"]
+    assert 'tenant_id == "tenant-1"' in query_filter
+    assert 'unit_id in ["parent-1", "parent-2"]' in query_filter
+    assert 'manual_version == "2026.1"' in query_filter
+    assert "superseded == false" in query_filter
+
+
 def _fault_code_unit() -> RetrievalUnit:
     return RetrievalUnit(
         unit_id="fault-e05",
@@ -258,7 +281,7 @@ def _fault_code_unit() -> RetrievalUnit:
 def _milvus_entity(
     unit_id: str,
     *,
-    code: str,
+    code: str | None,
     parent_unit_id: str | None = None,
 ) -> dict[str, object]:
     return {

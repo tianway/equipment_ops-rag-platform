@@ -47,7 +47,7 @@
 - [x] 5.2 实现故障码精确查找（Milvus 按 code 标量过滤命中行及邻近行），既供直出短路也作完整管道召回兜底
 - [x] 5.3 实现 dense + BM25 双路召回与 RRF 融合（融合策略可配置）
 - [x] 5.4 接入 bge-reranker 重排，输出 top-k；支持异构单元与类型透传
-- [ ] 5.5 实现 small→big 上下文展开
+- [x] 5.5 实现 small→big 上下文展开
 
 ## 6. 生成与溯源（grounded-answering）
 

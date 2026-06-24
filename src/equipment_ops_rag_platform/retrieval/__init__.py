@@ -1,3 +1,7 @@
+from equipment_ops_rag_platform.retrieval.context_expansion import (
+    ExpandedContextHit,
+    expand_small_to_big,
+)
 from equipment_ops_rag_platform.retrieval.query_routing import (
     DirectAnswerQueryRouter,
     FAQEntry,
@@ -19,6 +23,7 @@ from equipment_ops_rag_platform.retrieval.rrf import (
 
 __all__ = [
     "DirectAnswerQueryRouter",
+    "ExpandedContextHit",
     "FAQEntry",
     "FaultCodeQueryRouter",
     "FusedRecallHit",
@@ -28,6 +33,7 @@ __all__ = [
     "RecallChannel",
     "RecallHit",
     "RerankedRecallHit",
+    "expand_small_to_big",
     "reciprocal_rank_fusion",
     "rerank_fused_hits",
 ]

@@ -230,6 +230,33 @@ class MilvusManualUnitStore:
             limit=limit,
         )
 
+    def get_units_by_ids(
+        self,
+        *,
+        tenant_id: str,
+        unit_ids: Sequence[str],
+        current_manual_version: str | None = None,
+    ) -> tuple[MilvusRetrievedUnit, ...]:
+        if not unit_ids:
+            return ()
+        result = self._client.query(
+            collection_name=self._collection_name,
+            filter=_and_filter(
+                _eq_filter("tenant_id", tenant_id),
+                _in_filter("unit_id", tuple(dict.fromkeys(unit_ids))),
+                _eq_filter("superseded", False),
+                (
+                    _eq_filter("manual_version", current_manual_version)
+                    if current_manual_version is not None
+                    else None
+                ),
+            ),
+            output_fields=_OUTPUT_FIELDS,
+            limit=len(unit_ids),
+        )
+        return tuple(MilvusRetrievedUnit.model_validate(entity) for entity in result)
+
+
     def _search(
         self,
         *,
@@ -327,6 +354,11 @@ def _eq_filter(field: str, value: str | bool) -> str:
     if isinstance(value, bool):
         return f"{field} == {str(value).lower()}"
     return f'{field} == "{_escape_filter_string(value)}"'
+
+
+def _in_filter(field: str, values: Sequence[str]) -> str:
+    serialized_values = ", ".join(f'"{_escape_filter_string(value)}"' for value in values)
+    return f"{field} in [{serialized_values}]"
 
 
 def _escape_filter_string(value: str) -> str:
