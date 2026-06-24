@@ -32,6 +32,11 @@ class FaultCodeLookupResult(BaseModel):
     neighbor_units: tuple[MilvusRetrievedUnit, ...] = ()
 
 
+class MilvusSearchHit(BaseModel):
+    unit: MilvusRetrievedUnit
+    score: float
+
+
 class MilvusManualUnitStore:
     def __init__(
         self,
@@ -188,6 +193,65 @@ class MilvusManualUnitStore:
             neighbor_units=tuple(neighbor_units),
         )
 
+    def search_dense(
+        self,
+        *,
+        tenant_id: str,
+        dense_vector: Sequence[float],
+        current_manual_version: str | None = None,
+        limit: int = 20,
+    ) -> tuple[MilvusSearchHit, ...]:
+        if len(dense_vector) != BGE_M3_DENSE_DIMENSION:
+            raise ValueError(
+                f"dense_vector must have dimension {BGE_M3_DENSE_DIMENSION}, "
+                f"got {len(dense_vector)}"
+            )
+        return self._search(
+            data=[list(dense_vector)],
+            anns_field="dense_vector",
+            filter=_retrieval_filter(tenant_id, current_manual_version),
+            search_params={"metric_type": "COSINE"},
+            limit=limit,
+        )
+
+    def search_bm25(
+        self,
+        *,
+        tenant_id: str,
+        query_text: str,
+        current_manual_version: str | None = None,
+        limit: int = 20,
+    ) -> tuple[MilvusSearchHit, ...]:
+        return self._search(
+            data=[query_text],
+            anns_field="sparse_vector",
+            filter=_retrieval_filter(tenant_id, current_manual_version),
+            search_params={"metric_type": "BM25"},
+            limit=limit,
+        )
+
+    def _search(
+        self,
+        *,
+        data: list[object],
+        anns_field: str,
+        filter: str,
+        search_params: dict[str, object],
+        limit: int,
+    ) -> tuple[MilvusSearchHit, ...]:
+        result_sets = self._client.search(
+            collection_name=self._collection_name,
+            data=data,
+            anns_field=anns_field,
+            filter=filter,
+            output_fields=_OUTPUT_FIELDS,
+            limit=limit,
+            search_params=search_params,
+        )
+        if not result_sets:
+            return ()
+        return tuple(_search_hit_to_model(hit) for hit in result_sets[0])
+
 
 def _unit_to_entity(
     unit: RetrievalUnit,
@@ -247,6 +311,18 @@ def _and_filter(*parts: str | None) -> str:
     return " and ".join(part for part in parts if part)
 
 
+def _retrieval_filter(tenant_id: str, current_manual_version: str | None) -> str:
+    return _and_filter(
+        _eq_filter("tenant_id", tenant_id),
+        _eq_filter("superseded", False),
+        (
+            _eq_filter("manual_version", current_manual_version)
+            if current_manual_version is not None
+            else None
+        ),
+    )
+
+
 def _eq_filter(field: str, value: str | bool) -> str:
     if isinstance(value, bool):
         return f"{field} == {str(value).lower()}"
@@ -255,3 +331,16 @@ def _eq_filter(field: str, value: str | bool) -> str:
 
 def _escape_filter_string(value: str) -> str:
     return value.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def _search_hit_to_model(hit: dict[str, object]) -> MilvusSearchHit:
+    entity = hit.get("entity", hit)
+    if not isinstance(entity, dict):
+        raise ValueError("Milvus search hit entity must be an object")
+    score = hit.get("distance", hit.get("score", 0.0))
+    if not isinstance(score, int | float):
+        raise ValueError("Milvus search hit score must be numeric")
+    return MilvusSearchHit(
+        unit=MilvusRetrievedUnit.model_validate(entity),
+        score=float(score),
+    )

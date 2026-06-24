@@ -39,6 +39,7 @@ class FakeMilvusClient:
         self.created_collection: dict[str, object] | None = None
         self.upserted: list[dict[str, object]] = []
         self.queries: list[dict[str, object]] = []
+        self.searches: list[dict[str, object]] = []
 
     def has_collection(self, collection_name: str) -> bool:
         return self.collection_exists
@@ -80,6 +81,30 @@ class FakeMilvusClient:
                 _milvus_entity("fault-e06", code="E06", parent_unit_id="table-1"),
             ]
         return []
+
+    def search(
+        self,
+        *,
+        collection_name: str,
+        data: list[object],
+        anns_field: str,
+        filter: str,
+        output_fields: list[str],
+        limit: int,
+        search_params: dict[str, object],
+    ) -> list[list[dict[str, object]]]:
+        self.searches.append(
+            {
+                "collection_name": collection_name,
+                "data": data,
+                "anns_field": anns_field,
+                "filter": filter,
+                "output_fields": output_fields,
+                "limit": limit,
+                "search_params": search_params,
+            }
+        )
+        return [[{"entity": _milvus_entity(f"{anns_field}-hit", code="E05"), "distance": 0.8}]]
 
 
 def test_milvus_store_creates_collection_with_bm25_and_indexes() -> None:
@@ -164,6 +189,45 @@ def test_milvus_store_returns_exact_fault_code_without_neighbors_when_requested(
     assert len(client.queries) == 1
 
 
+def test_milvus_store_runs_dense_search_with_retrieval_filters() -> None:
+    client = FakeMilvusClient(collection_exists=True)
+    store = MilvusManualUnitStore(uri="http://localhost:19530", client=client)
+
+    hits = store.search_dense(
+        tenant_id="tenant-1",
+        dense_vector=[0.1] * BGE_M3_DENSE_DIMENSION,
+        current_manual_version="2026.1",
+        limit=3,
+    )
+
+    assert [hit.unit.unit_id for hit in hits] == ["dense_vector-hit"]
+    search = client.searches[0]
+    assert search["anns_field"] == "dense_vector"
+    assert search["search_params"] == {"metric_type": "COSINE"}
+    assert search["limit"] == 3
+    assert 'tenant_id == "tenant-1"' in search["filter"]
+    assert 'manual_version == "2026.1"' in search["filter"]
+    assert "superseded == false" in search["filter"]
+
+
+def test_milvus_store_runs_bm25_search_on_sparse_vector() -> None:
+    client = FakeMilvusClient(collection_exists=True)
+    store = MilvusManualUnitStore(uri="http://localhost:19530", client=client)
+
+    hits = store.search_bm25(
+        tenant_id="tenant-1",
+        query_text="E05 怎么处理",
+        limit=2,
+    )
+
+    assert [hit.unit.unit_id for hit in hits] == ["sparse_vector-hit"]
+    search = client.searches[0]
+    assert search["data"] == ["E05 怎么处理"]
+    assert search["anns_field"] == "sparse_vector"
+    assert search["search_params"] == {"metric_type": "BM25"}
+    assert search["limit"] == 2
+
+
 def _fault_code_unit() -> RetrievalUnit:
     return RetrievalUnit(
         unit_id="fault-e05",
@@ -195,7 +259,7 @@ def _milvus_entity(
     unit_id: str,
     *,
     code: str,
-    parent_unit_id: str | None,
+    parent_unit_id: str | None = None,
 ) -> dict[str, object]:
     return {
         "unit_id": unit_id,
