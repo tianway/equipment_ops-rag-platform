@@ -2,6 +2,8 @@ services:
   api:
     build: .
     command: equipment-ops-api
+    env_file:
+      - .env
     environment:
       EQUIPMENT_OPS_API_HOST: 0.0.0.0
       EQUIPMENT_OPS_API_PORT: 8000
@@ -30,6 +32,8 @@ services:
   worker:
     build: .
     command: arq equipment_ops_rag_platform.worker.WorkerSettings
+    env_file:
+      - .env
     environment:
       EQUIPMENT_OPS_ENVIRONMENT: local
       EQUIPMENT_OPS_POSTGRES_DSN: postgresql://equipment_ops:equipment_ops@postgres:5432/equipment_ops
