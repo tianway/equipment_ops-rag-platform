@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 
+from pydantic import BaseModel, Field
 from pymilvus import DataType, Function, FunctionType, MilvusClient
 
 from equipment_ops_rag_platform.domain import RetrievalUnit
@@ -7,6 +8,28 @@ from equipment_ops_rag_platform.storage.milvus.schema import (
     BGE_M3_DENSE_DIMENSION,
     MANUAL_UNITS_COLLECTION,
 )
+
+
+class MilvusRetrievedUnit(BaseModel):
+    unit_id: str
+    tenant_id: str
+    document_id: str
+    manual_id: str
+    manual_version: str
+    unit_type: str
+    parent_unit_id: str | None = None
+    code: str | None = None
+    text: str
+    source_metadata: dict[str, object] = Field(default_factory=dict)
+    embedding_model_id: str
+    parser_version: str
+    superseded: bool = False
+
+
+class FaultCodeLookupResult(BaseModel):
+    code: str
+    exact_units: tuple[MilvusRetrievedUnit, ...]
+    neighbor_units: tuple[MilvusRetrievedUnit, ...] = ()
 
 
 class MilvusManualUnitStore:
@@ -93,6 +116,78 @@ class MilvusManualUnitStore:
         self._client.upsert(collection_name=self._collection_name, data=entities)
         return len(entities)
 
+    def lookup_fault_code(
+        self,
+        *,
+        tenant_id: str,
+        code: str,
+        current_manual_version: str | None = None,
+        limit: int = 10,
+        neighbor_limit: int = 8,
+    ) -> FaultCodeLookupResult:
+        normalized_code = code.upper().replace("_", "-")
+        exact_filter = _and_filter(
+            _eq_filter("tenant_id", tenant_id),
+            _eq_filter("code", normalized_code),
+            _eq_filter("superseded", False),
+            (
+                _eq_filter("manual_version", current_manual_version)
+                if current_manual_version is not None
+                else None
+            ),
+        )
+        exact_units = tuple(
+            MilvusRetrievedUnit.model_validate(entity)
+            for entity in self._client.query(
+                collection_name=self._collection_name,
+                filter=exact_filter,
+                output_fields=_OUTPUT_FIELDS,
+                limit=limit,
+            )
+        )
+        if not exact_units or neighbor_limit <= 0:
+            return FaultCodeLookupResult(code=normalized_code, exact_units=exact_units)
+
+        exact_unit_ids = {unit.unit_id for unit in exact_units}
+        neighbor_units: list[MilvusRetrievedUnit] = []
+        for parent_unit_id in sorted(
+            {unit.parent_unit_id for unit in exact_units if unit.parent_unit_id}
+        ):
+            neighbor_filter = _and_filter(
+                _eq_filter("tenant_id", tenant_id),
+                _eq_filter("parent_unit_id", parent_unit_id),
+                _eq_filter("unit_type", "fault_code"),
+                _eq_filter("superseded", False),
+                (
+                    _eq_filter("manual_version", current_manual_version)
+                    if current_manual_version is not None
+                    else None
+                ),
+            )
+            entities = self._client.query(
+                collection_name=self._collection_name,
+                filter=neighbor_filter,
+                output_fields=_OUTPUT_FIELDS,
+                limit=neighbor_limit + len(exact_unit_ids),
+            )
+            for entity in entities:
+                unit = MilvusRetrievedUnit.model_validate(entity)
+                if unit.unit_id in exact_unit_ids:
+                    continue
+                neighbor_units.append(unit)
+                if len(neighbor_units) >= neighbor_limit:
+                    return FaultCodeLookupResult(
+                        code=normalized_code,
+                        exact_units=exact_units,
+                        neighbor_units=tuple(neighbor_units),
+                    )
+
+        return FaultCodeLookupResult(
+            code=normalized_code,
+            exact_units=exact_units,
+            neighbor_units=tuple(neighbor_units),
+        )
+
 
 def _unit_to_entity(
     unit: RetrievalUnit,
@@ -129,3 +224,34 @@ def _source_metadata(unit: RetrievalUnit) -> dict[str, object]:
     if unit.parameter is not None:
         metadata["parameter"] = unit.parameter.model_dump(mode="json")
     return metadata
+
+
+_OUTPUT_FIELDS = [
+    "unit_id",
+    "tenant_id",
+    "document_id",
+    "manual_id",
+    "manual_version",
+    "unit_type",
+    "parent_unit_id",
+    "code",
+    "text",
+    "source_metadata",
+    "embedding_model_id",
+    "parser_version",
+    "superseded",
+]
+
+
+def _and_filter(*parts: str | None) -> str:
+    return " and ".join(part for part in parts if part)
+
+
+def _eq_filter(field: str, value: str | bool) -> str:
+    if isinstance(value, bool):
+        return f"{field} == {str(value).lower()}"
+    return f'{field} == "{_escape_filter_string(value)}"'
+
+
+def _escape_filter_string(value: str) -> str:
+    return value.replace("\\", "\\\\").replace('"', '\\"')

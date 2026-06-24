@@ -38,6 +38,7 @@ class FakeMilvusClient:
         self.index_params = FakeIndexParams()
         self.created_collection: dict[str, object] | None = None
         self.upserted: list[dict[str, object]] = []
+        self.queries: list[dict[str, object]] = []
 
     def has_collection(self, collection_name: str) -> bool:
         return self.collection_exists
@@ -53,6 +54,32 @@ class FakeMilvusClient:
 
     def upsert(self, *, collection_name: str, data: list[dict[str, object]]) -> None:
         self.upserted.extend(data)
+
+    def query(
+        self,
+        *,
+        collection_name: str,
+        filter: str,
+        output_fields: list[str],
+        limit: int,
+    ) -> list[dict[str, object]]:
+        self.queries.append(
+            {
+                "collection_name": collection_name,
+                "filter": filter,
+                "output_fields": output_fields,
+                "limit": limit,
+            }
+        )
+        if 'code == "E05"' in filter:
+            return [_milvus_entity("fault-e05", code="E05", parent_unit_id="table-1")]
+        if 'parent_unit_id == "table-1"' in filter:
+            return [
+                _milvus_entity("fault-e04", code="E04", parent_unit_id="table-1"),
+                _milvus_entity("fault-e05", code="E05", parent_unit_id="table-1"),
+                _milvus_entity("fault-e06", code="E06", parent_unit_id="table-1"),
+            ]
+        return []
 
 
 def test_milvus_store_creates_collection_with_bm25_and_indexes() -> None:
@@ -102,6 +129,41 @@ def test_milvus_store_validates_vector_count_and_dimension() -> None:
         store.upsert_units([unit], [[0.1]])
 
 
+def test_milvus_store_looks_up_fault_code_with_current_version_filter() -> None:
+    client = FakeMilvusClient(collection_exists=True)
+    store = MilvusManualUnitStore(uri="http://localhost:19530", client=client)
+
+    result = store.lookup_fault_code(
+        tenant_id="tenant-1",
+        code="e05",
+        current_manual_version="2026.1",
+    )
+
+    assert result.code == "E05"
+    assert [unit.unit_id for unit in result.exact_units] == ["fault-e05"]
+    assert [unit.unit_id for unit in result.neighbor_units] == ["fault-e04", "fault-e06"]
+    exact_filter = client.queries[0]["filter"]
+    assert 'tenant_id == "tenant-1"' in exact_filter
+    assert 'code == "E05"' in exact_filter
+    assert "superseded == false" in exact_filter
+    assert 'manual_version == "2026.1"' in exact_filter
+
+
+def test_milvus_store_returns_exact_fault_code_without_neighbors_when_requested() -> None:
+    client = FakeMilvusClient(collection_exists=True)
+    store = MilvusManualUnitStore(uri="http://localhost:19530", client=client)
+
+    result = store.lookup_fault_code(
+        tenant_id="tenant-1",
+        code="E05",
+        neighbor_limit=0,
+    )
+
+    assert [unit.unit_id for unit in result.exact_units] == ["fault-e05"]
+    assert result.neighbor_units == ()
+    assert len(client.queries) == 1
+
+
 def _fault_code_unit() -> RetrievalUnit:
     return RetrievalUnit(
         unit_id="fault-e05",
@@ -127,3 +189,26 @@ def _fault_code_unit() -> RetrievalUnit:
             resolution="Reduce load",
         ),
     )
+
+
+def _milvus_entity(
+    unit_id: str,
+    *,
+    code: str,
+    parent_unit_id: str | None,
+) -> dict[str, object]:
+    return {
+        "unit_id": unit_id,
+        "tenant_id": "tenant-1",
+        "document_id": "doc-1",
+        "manual_id": "manual-1",
+        "manual_version": "2026.1",
+        "unit_type": "fault_code",
+        "parent_unit_id": parent_unit_id,
+        "code": code,
+        "text": f"{code} fault row",
+        "source_metadata": {"page_numbers": [5]},
+        "embedding_model_id": "BAAI/bge-m3",
+        "parser_version": "parser-v1",
+        "superseded": False,
+    }
