@@ -7,6 +7,10 @@ from equipment_ops_rag_platform.conversation.rewrite import (
     ConversationTurn,
     QueryRewriteResult,
 )
+from equipment_ops_rag_platform.conversation.safety import (
+    ConversationSafetyFirewall,
+    GenerationSafetyInput,
+)
 from equipment_ops_rag_platform.conversation.store import (
     ConversationSessionKey,
     ConversationSnapshot,
@@ -19,8 +23,10 @@ __all__ = [
     "ConversationHistoryWindow",
     "ConversationSessionKey",
     "ConversationSnapshot",
+    "ConversationSafetyFirewall",
     "ContextAwareQueryRewriter",
     "ConversationTurn",
+    "GenerationSafetyInput",
     "PostgresConversationStore",
     "QueryRewriteResult",
     "StoredConversationTurn",

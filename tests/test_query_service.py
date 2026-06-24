@@ -74,6 +74,25 @@ async def test_grounded_query_service_routes_rewritten_query() -> None:
     assert result.citations[0].unit_id == "siemens-v20-f1"
 
 
+@pytest.mark.anyio
+async def test_grounded_query_service_does_not_pass_history_to_retrieval() -> None:
+    unit = _prose_unit()
+    store = FakeStore(search_hits=(MilvusSearchHit(unit=unit, score=0.8),))
+    service = GroundedQueryService(
+        store=store,
+        rewriter=FakeRewriter("E01 故障复位步骤"),
+    )
+
+    await service.answer_query(
+        tenant_id="tenant-1",
+        user_id="user-1",
+        query="这个怎么复位？",
+        history=(_conversation_turn("user", "E01 是什么？"),),
+    )
+
+    assert store.bm25_queries == ["E01 故障复位步骤"]
+
+
 class FakeStore:
     def __init__(
         self,
@@ -83,6 +102,7 @@ class FakeStore:
     ) -> None:
         self.fault_units = fault_units
         self.search_hits = search_hits
+        self.bm25_queries: list[str] = []
 
     def lookup_fault_code(self, *, tenant_id: str, code: str) -> object:
         return type(
@@ -102,6 +122,7 @@ class FakeStore:
         query_text: str,
         limit: int,
     ) -> tuple[MilvusSearchHit, ...]:
+        self.bm25_queries.append(query_text)
         return self.search_hits
 
 
@@ -116,6 +137,12 @@ class FakeRewriter:
             used_llm=True,
             reason="test",
         )
+
+
+def _conversation_turn(role: str, content: str):
+    from equipment_ops_rag_platform.conversation import ConversationTurn
+
+    return ConversationTurn(role=role, content=content)
 
 
 def _fault_unit() -> MilvusRetrievedUnit:
