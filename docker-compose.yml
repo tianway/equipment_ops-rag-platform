@@ -1,4 +1,62 @@
 services:
+  api:
+    build: .
+    command: equipment-ops-api
+    environment:
+      EQUIPMENT_OPS_API_HOST: 0.0.0.0
+      EQUIPMENT_OPS_API_PORT: 8000
+      EQUIPMENT_OPS_ENVIRONMENT: local
+      EQUIPMENT_OPS_POSTGRES_DSN: postgresql://equipment_ops:equipment_ops@postgres:5432/equipment_ops
+      EQUIPMENT_OPS_REDIS_HOST: redis
+      EQUIPMENT_OPS_REDIS_PORT: 6379
+      EQUIPMENT_OPS_MILVUS_URI: http://milvus-standalone:19530
+      EQUIPMENT_OPS_TEI_EMBEDDER_URL: http://tei-embedder
+      EQUIPMENT_OPS_TEI_RERANKER_URL: http://tei-reranker
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      milvus-standalone:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    build: .
+    command: arq equipment_ops_rag_platform.worker.WorkerSettings
+    environment:
+      EQUIPMENT_OPS_ENVIRONMENT: local
+      EQUIPMENT_OPS_POSTGRES_DSN: postgresql://equipment_ops:equipment_ops@postgres:5432/equipment_ops
+      EQUIPMENT_OPS_REDIS_HOST: redis
+      EQUIPMENT_OPS_REDIS_PORT: 6379
+      EQUIPMENT_OPS_MILVUS_URI: http://milvus-standalone:19530
+      EQUIPMENT_OPS_TEI_EMBEDDER_URL: http://tei-embedder
+      EQUIPMENT_OPS_TEI_RERANKER_URL: http://tei-reranker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      milvus-standalone:
+        condition: service_healthy
+
+  ui:
+    build: .
+    command: python -c "from equipment_ops_rag_platform.frontend.gradio_app import create_blocks; create_blocks().launch(server_name='0.0.0.0', server_port=7860)"
+    environment:
+      EQUIPMENT_OPS_API_BASE_URL: http://api:8000
+    ports:
+      - "7860:7860"
+    depends_on:
+      api:
+        condition: service_healthy
+
   postgres:
     image: postgres:17-alpine
     environment:
@@ -117,6 +175,36 @@ services:
       timeout: 20s
       retries: 3
 
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+    ports:
+      - "9093:9090"
+    volumes:
+      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      api:
+        condition: service_healthy
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      prometheus:
+        condition: service_started
+
 volumes:
   postgres_data:
   redis_data:
@@ -125,3 +213,5 @@ volumes:
   milvus_data:
   tei_embedder_data:
   tei_reranker_data:
+  prometheus_data:
+  grafana_data:
