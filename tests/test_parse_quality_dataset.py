@@ -20,9 +20,14 @@ def test_parse_quality_dataset_is_sized_for_manual_calibration() -> None:
 def test_parse_quality_dataset_covers_required_source_and_page_spectrum() -> None:
     annotations = load_parse_quality_annotations(DATASET_PATH)
     vendors = {annotation.source.vendor for annotation in annotations}
+    languages = {annotation.source.language for annotation in annotations}
     page_classes = {annotation.page_class for annotation in annotations}
+    zh_pages = sum(annotation.source.language == "zh-CN" for annotation in annotations)
+    en_pages = sum(annotation.source.language == "en" for annotation in annotations)
 
     assert len(vendors) >= 4
+    assert {"en", "zh-CN"} <= languages
+    assert zh_pages > en_pages
     assert {
         ParseQualityPageClass.clean_text,
         ParseQualityPageClass.procedure_text,
@@ -49,7 +54,11 @@ def test_parse_quality_dataset_marks_fault_tables_for_conservative_upgrade() -> 
         for table in page.expected_tables
         if table.table_type == "fault_code"
     ]
-    assert all(any("code" in column for column in table.required_columns) for table in fault_tables)
+    code_markers = ("code", "代码", "故障", "报警")
+    assert all(
+        any(any(marker in column for marker in code_markers) for column in table.required_columns)
+        for table in fault_tables
+    )
     content_columns = {
         "alarm",
         "cause",
@@ -60,6 +69,12 @@ def test_parse_quality_dataset_marks_fault_tables_for_conservative_upgrade() -> 
         "what_to_do",
         "corrective_action",
         "possible_solutions",
+        "原因",
+        "处理",
+        "解决对策",
+        "应对措施",
+        "故障名称",
+        "子码含义",
     }
     assert all(
         any(column in content_columns for column in table.required_columns)

@@ -24,6 +24,7 @@ class ParseQualitySource(BaseModel):
     manual_title: str
     url: HttpUrl
     pdf_page: int
+    language: str = "en"
 
 
 class ExpectedTableAnnotation(BaseModel):

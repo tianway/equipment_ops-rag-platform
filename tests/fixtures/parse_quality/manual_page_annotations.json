@@ -16,150 +16,6 @@
     "rationale": "Startup procedure page with clear text and safety notes; cheap parser should preserve prose order."
   },
   {
-    "sample_id": "rockwell_520_qs_p17_control_defaults",
-    "source": {
-      "vendor": "Rockwell Automation",
-      "manual_title": "PowerFlex 520-Series Adjustable Frequency AC Drive Quick Start",
-      "url": "https://literature.rockwellautomation.com/idc/groups/literature/documents/qs/520-qs001_-en-e.pdf",
-      "pdf_page": 17
-    },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": ["parameter", "setting", "description"]
-      }
-    ],
-    "rationale": "Factory default parameter table; validates parameter-table handling without fault-code expansion."
-  },
-  {
-    "sample_id": "rockwell_520_qs_p18_parameter_editing",
-    "source": {
-      "vendor": "Rockwell Automation",
-      "manual_title": "PowerFlex 520-Series Adjustable Frequency AC Drive Quick Start",
-      "url": "https://literature.rockwellautomation.com/idc/groups/literature/documents/qs/520-qs001_-en-e.pdf",
-      "pdf_page": 18
-    },
-    "page_class": "procedure_text",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": false,
-    "expected_tables": [],
-    "rationale": "Parameter editing workflow with ordered steps; baseline clean text/procedure page."
-  },
-  {
-    "sample_id": "rockwell_520_qs_p19_basic_display_parameters",
-    "source": {
-      "vendor": "Rockwell Automation",
-      "manual_title": "PowerFlex 520-Series Adjustable Frequency AC Drive Quick Start",
-      "url": "https://literature.rockwellautomation.com/idc/groups/literature/documents/qs/520-qs001_-en-e.pdf",
-      "pdf_page": 19
-    },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": ["parameter", "name", "range", "default"]
-      }
-    ],
-    "rationale": "Basic display parameter table with compact rows and numeric parameter IDs."
-  },
-  {
-    "sample_id": "rockwell_520_qs_p21_smart_start_parameters",
-    "source": {
-      "vendor": "Rockwell Automation",
-      "manual_title": "PowerFlex 520-Series Adjustable Frequency AC Drive Quick Start",
-      "url": "https://literature.rockwellautomation.com/idc/groups/literature/documents/qs/520-qs001_-en-e.pdf",
-      "pdf_page": 21
-    },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": ["parameter", "range", "default", "description"],
-        "cross_page_group": "rockwell_qs_basic_program"
-      }
-    ],
-    "rationale": "Parameter table continues a startup section; useful for table continuation calibration."
-  },
-  {
-    "sample_id": "rockwell_520_qs_p22_basic_program_parameters",
-    "source": {
-      "vendor": "Rockwell Automation",
-      "manual_title": "PowerFlex 520-Series Adjustable Frequency AC Drive Quick Start",
-      "url": "https://literature.rockwellautomation.com/idc/groups/literature/documents/qs/520-qs001_-en-e.pdf",
-      "pdf_page": 22
-    },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": ["parameter", "range", "default", "description"],
-        "cross_page_group": "rockwell_qs_basic_program"
-      }
-    ],
-    "rationale": "Continuation of basic program parameters; repeated structure should be preserved."
-  },
-  {
-    "sample_id": "rockwell_520_qs_p23_advanced_program_parameters",
-    "source": {
-      "vendor": "Rockwell Automation",
-      "manual_title": "PowerFlex 520-Series Adjustable Frequency AC Drive Quick Start",
-      "url": "https://literature.rockwellautomation.com/idc/groups/literature/documents/qs/520-qs001_-en-e.pdf",
-      "pdf_page": 23
-    },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": ["parameter", "range", "default", "description"]
-      }
-    ],
-    "rationale": "Advanced parameter table with denser layout than the basic section."
-  },
-  {
-    "sample_id": "rockwell_520_qs_p29_fault_related_parameters",
-    "source": {
-      "vendor": "Rockwell Automation",
-      "manual_title": "PowerFlex 520-Series Adjustable Frequency AC Drive Quick Start",
-      "url": "https://literature.rockwellautomation.com/idc/groups/literature/documents/qs/520-qs001_-en-e.pdf",
-      "pdf_page": 29
-    },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": ["parameter", "range", "default", "description"]
-      }
-    ],
-    "rationale": "Fault-related configuration parameters; should not be mistaken for a fault-code table."
-  },
-  {
     "sample_id": "rockwell_520_qs_p30_fault_codes_start",
     "source": {
       "vendor": "Rockwell Automation",
@@ -175,7 +31,11 @@
     "expected_tables": [
       {
         "table_type": "fault_code",
-        "required_columns": ["code", "fault", "action"],
+        "required_columns": [
+          "code",
+          "fault",
+          "action"
+        ],
         "cross_page_group": "rockwell_qs_fault_codes"
       }
     ],
@@ -197,141 +57,15 @@
     "expected_tables": [
       {
         "table_type": "fault_code",
-        "required_columns": ["code", "fault", "action"],
+        "required_columns": [
+          "code",
+          "fault",
+          "action"
+        ],
         "cross_page_group": "rockwell_qs_fault_codes"
       }
     ],
     "rationale": "Continuation page for fault codes; duplicate header and cross-page grouping must be handled."
-  },
-  {
-    "sample_id": "rockwell_520_du_p3_fault_diagnostics_dense",
-    "source": {
-      "vendor": "Rockwell Automation",
-      "manual_title": "PowerFlex 525 Adjustable Frequency AC Drive On Drive Guide",
-      "url": "https://literature.rockwellautomation.com/idc/groups/literature/documents/du/520-du001_-en-e.pdf",
-      "pdf_page": 3
-    },
-    "page_class": "complex_table",
-    "expected_tier": "vision",
-    "has_text_layer": true,
-    "fault_table_present": true,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "fault_code",
-        "required_columns": ["code", "description"]
-      },
-      {
-        "table_type": "parameter",
-        "required_columns": ["parameter", "name"]
-      }
-    ],
-    "rationale": "Dense on-drive guide page mixes fault diagnostics and parameter groups."
-  },
-  {
-    "sample_id": "rockwell_520_du_p4_fault_descriptions",
-    "source": {
-      "vendor": "Rockwell Automation",
-      "manual_title": "PowerFlex 525 Adjustable Frequency AC Drive On Drive Guide",
-      "url": "https://literature.rockwellautomation.com/idc/groups/literature/documents/du/520-du001_-en-e.pdf",
-      "pdf_page": 4
-    },
-    "page_class": "fault_code_table",
-    "expected_tier": "vision",
-    "has_text_layer": true,
-    "fault_table_present": true,
-    "parameter_table_present": false,
-    "expected_tables": [
-      {
-        "table_type": "fault_code",
-        "required_columns": ["code", "description", "action"]
-      }
-    ],
-    "rationale": "Fault description table with compact code rows."
-  },
-  {
-    "sample_id": "rockwell_520_du_p5_fault_descriptions_continued",
-    "source": {
-      "vendor": "Rockwell Automation",
-      "manual_title": "PowerFlex 525 Adjustable Frequency AC Drive On Drive Guide",
-      "url": "https://literature.rockwellautomation.com/idc/groups/literature/documents/du/520-du001_-en-e.pdf",
-      "pdf_page": 5
-    },
-    "page_class": "fault_code_table",
-    "expected_tier": "vision",
-    "has_text_layer": true,
-    "fault_table_present": true,
-    "parameter_table_present": false,
-    "expected_tables": [
-      {
-        "table_type": "fault_code",
-        "required_columns": ["code", "description", "action"]
-      }
-    ],
-    "rationale": "Continuation of dense fault descriptions; row boundaries are the important target."
-  },
-  {
-    "sample_id": "rockwell_520_du_p6_comm_faults",
-    "source": {
-      "vendor": "Rockwell Automation",
-      "manual_title": "PowerFlex 525 Adjustable Frequency AC Drive On Drive Guide",
-      "url": "https://literature.rockwellautomation.com/idc/groups/literature/documents/du/520-du001_-en-e.pdf",
-      "pdf_page": 6
-    },
-    "page_class": "fault_code_table",
-    "expected_tier": "vision",
-    "has_text_layer": true,
-    "fault_table_present": true,
-    "parameter_table_present": false,
-    "expected_tables": [
-      {
-        "table_type": "fault_code",
-        "required_columns": ["code", "description", "action"]
-      }
-    ],
-    "rationale": "Communication-related fault rows; validates alphanumeric code preservation."
-  },
-  {
-    "sample_id": "omron_q2v_p12_motor_parameter_table",
-    "source": {
-      "vendor": "Omron",
-      "manual_title": "Q2V Installation and Operation Instructions",
-      "url": "https://assets.omron.eu/downloads/latest/manual/en/q2v_installation_and_operation_instructions_instruction_manual_en.pdf",
-      "pdf_page": 12
-    },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": ["item", "value", "unit"]
-      }
-    ],
-    "rationale": "Motor nameplate/value table; useful for parameter table detection."
-  },
-  {
-    "sample_id": "omron_q2v_p15_io_monitor_parameters",
-    "source": {
-      "vendor": "Omron",
-      "manual_title": "Q2V Installation and Operation Instructions",
-      "url": "https://assets.omron.eu/downloads/latest/manual/en/q2v_installation_and_operation_instructions_instruction_manual_en.pdf",
-      "pdf_page": 15
-    },
-    "page_class": "complex_table",
-    "expected_tier": "vision",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": ["number", "name", "description"]
-      }
-    ],
-    "rationale": "Dense parameter table with hexadecimal identifiers and wrapped descriptions."
   },
   {
     "sample_id": "omron_q2v_p16_fault_code_table_start",
@@ -349,7 +83,12 @@
     "expected_tables": [
       {
         "table_type": "fault_code",
-        "required_columns": ["code", "name", "causes", "possible_solutions"],
+        "required_columns": [
+          "code",
+          "name",
+          "causes",
+          "possible_solutions"
+        ],
         "cross_page_group": "omron_q2v_fault_codes"
       }
     ],
@@ -371,48 +110,16 @@
     "expected_tables": [
       {
         "table_type": "fault_code",
-        "required_columns": ["code", "name", "causes", "possible_solutions"],
+        "required_columns": [
+          "code",
+          "name",
+          "causes",
+          "possible_solutions"
+        ],
         "cross_page_group": "omron_q2v_fault_codes"
       }
     ],
     "rationale": "Continuation of Omron fault-code table; line wrapping can split causes and solutions."
-  },
-  {
-    "sample_id": "omron_q2v_p20_fault_solutions_text",
-    "source": {
-      "vendor": "Omron",
-      "manual_title": "Q2V Installation and Operation Instructions",
-      "url": "https://assets.omron.eu/downloads/latest/manual/en/q2v_installation_and_operation_instructions_instruction_manual_en.pdf",
-      "pdf_page": 20
-    },
-    "page_class": "troubleshooting_text",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": false,
-    "expected_tables": [],
-    "rationale": "Troubleshooting prose following fault tables; should remain prose, not row-expanded."
-  },
-  {
-    "sample_id": "omron_q2v_p35_parameter_error_note",
-    "source": {
-      "vendor": "Omron",
-      "manual_title": "Q2V Installation and Operation Instructions",
-      "url": "https://assets.omron.eu/downloads/latest/manual/en/q2v_installation_and_operation_instructions_instruction_manual_en.pdf",
-      "pdf_page": 35
-    },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": ["number", "name", "description"]
-      }
-    ],
-    "rationale": "Parameter descriptions include fault/error references but are not fault-code rows."
   },
   {
     "sample_id": "omron_q2v_p36_motor_overload_parameters",
@@ -430,7 +137,12 @@
     "expected_tables": [
       {
         "table_type": "parameter",
-        "required_columns": ["number", "name", "description", "default"]
+        "required_columns": [
+          "number",
+          "name",
+          "description",
+          "default"
+        ]
       }
     ],
     "rationale": "Motor overload parameter table; should calibrate parameter extraction near protection terms."
@@ -451,7 +163,10 @@
     "expected_tables": [
       {
         "table_type": "parameter",
-        "required_columns": ["setting", "meaning"]
+        "required_columns": [
+          "setting",
+          "meaning"
+        ]
       }
     ],
     "rationale": "Protection timing page combines table-like settings with figure content."
@@ -488,7 +203,11 @@
     "expected_tables": [
       {
         "table_type": "parameter",
-        "required_columns": ["parameter", "description", "range"]
+        "required_columns": [
+          "parameter",
+          "description",
+          "range"
+        ]
       }
     ],
     "rationale": "ABB short parameter mode table; validates dense numeric parameter IDs."
@@ -509,7 +228,11 @@
     "expected_tables": [
       {
         "table_type": "parameter",
-        "required_columns": ["parameter", "description", "default"]
+        "required_columns": [
+          "parameter",
+          "description",
+          "default"
+        ]
       }
     ],
     "rationale": "Fault-function configuration table; should not be row-expanded as fault codes."
@@ -530,7 +253,11 @@
     "expected_tables": [
       {
         "table_type": "parameter",
-        "required_columns": ["parameter", "name", "description"]
+        "required_columns": [
+          "parameter",
+          "name",
+          "description"
+        ]
       }
     ],
     "rationale": "Signal parameter table; checks multi-row parameter descriptions."
@@ -567,7 +294,12 @@
     "expected_tables": [
       {
         "table_type": "fault_code",
-        "required_columns": ["code", "alarm", "cause", "what_to_do"]
+        "required_columns": [
+          "code",
+          "alarm",
+          "cause",
+          "what_to_do"
+        ]
       }
     ],
     "rationale": "Alarm code table with cause/action columns; row integrity is safety-critical."
@@ -588,7 +320,12 @@
     "expected_tables": [
       {
         "table_type": "fault_code",
-        "required_columns": ["code", "fault", "cause", "what_to_do"],
+        "required_columns": [
+          "code",
+          "fault",
+          "cause",
+          "what_to_do"
+        ],
         "cross_page_group": "abb_acs150_fault_messages"
       }
     ],
@@ -610,7 +347,12 @@
     "expected_tables": [
       {
         "table_type": "fault_code",
-        "required_columns": ["code", "fault", "cause", "what_to_do"],
+        "required_columns": [
+          "code",
+          "fault",
+          "cause",
+          "what_to_do"
+        ],
         "cross_page_group": "abb_acs150_fault_messages"
       }
     ],
@@ -648,7 +390,12 @@
     "expected_tables": [
       {
         "table_type": "parameter",
-        "required_columns": ["item", "expansion", "range", "units"]
+        "required_columns": [
+          "item",
+          "expansion",
+          "range",
+          "units"
+        ]
       }
     ],
     "rationale": "Local display/CCN table with many columns; high risk for column collapse."
@@ -669,7 +416,11 @@
     "expected_tables": [
       {
         "table_type": "parameter",
-        "required_columns": ["parameter", "default", "description"]
+        "required_columns": [
+          "parameter",
+          "default",
+          "description"
+        ]
       }
     ],
     "rationale": "VFD parameter table with warnings and tabular values; checks mixed prose/table layout."
@@ -690,7 +441,11 @@
     "expected_tables": [
       {
         "table_type": "parameter",
-        "required_columns": ["configuration", "value", "description"]
+        "required_columns": [
+          "configuration",
+          "value",
+          "description"
+        ]
       }
     ],
     "rationale": "Motor default configuration table with continuation markers."
@@ -711,7 +466,12 @@
     "expected_tables": [
       {
         "table_type": "fault_code",
-        "required_columns": ["fault_code", "fault_name", "description", "corrective_action"],
+        "required_columns": [
+          "fault_code",
+          "fault_name",
+          "description",
+          "corrective_action"
+        ],
         "cross_page_group": "carrier_vfd_fault_codes"
       }
     ],
@@ -733,7 +493,12 @@
     "expected_tables": [
       {
         "table_type": "fault_code",
-        "required_columns": ["fault_code", "fault_name", "description", "corrective_action"],
+        "required_columns": [
+          "fault_code",
+          "fault_name",
+          "description",
+          "corrective_action"
+        ],
         "cross_page_group": "carrier_vfd_fault_codes"
       }
     ],
@@ -755,9 +520,645 @@
     "expected_tables": [
       {
         "table_type": "fault_code",
-        "required_columns": ["alarm_code", "alarm_name", "description", "corrective_action"]
+        "required_columns": [
+          "alarm_code",
+          "alarm_name",
+          "description",
+          "corrective_action"
+        ]
       }
     ],
     "rationale": "Alarm code table near fault code table; should use the same structured row path."
+  },
+  {
+    "sample_id": "boneng_am_cn_p9_operation_panel_menu",
+    "source": {
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "pdf_page": 9,
+      "language": "zh-CN"
+    },
+    "page_class": "procedure_text",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": false,
+    "expected_tables": [],
+    "rationale": "中文操作面板和参数菜单说明页；用于校准中文步骤文本、按键名和菜单层级抽取。"
+  },
+  {
+    "sample_id": "boneng_am_cn_p10_parameter_edit_fault_display",
+    "source": {
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "pdf_page": 10,
+      "language": "zh-CN"
+    },
+    "page_class": "troubleshooting_text",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": false,
+    "expected_tables": [],
+    "rationale": "中文参数编辑与EXX.xx故障显示说明混排；用于检查故障显示语义不被误切成表格。"
+  },
+  {
+    "sample_id": "boneng_am_cn_p15_fault_code_table_start",
+    "source": {
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "pdf_page": 15,
+      "language": "zh-CN"
+    },
+    "page_class": "fault_code_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": true,
+    "parameter_table_present": false,
+    "expected_tables": [
+      {
+        "table_type": "fault_code",
+        "required_columns": [
+          "故障名称",
+          "故障子码",
+          "子码含义",
+          "解决对策序号"
+        ],
+        "cross_page_group": "boneng_am_fault_codes"
+      }
+    ],
+    "rationale": "中文故障名称、子码和解决对策表起始页；故障码行需要保留子码谱系。"
+  },
+  {
+    "sample_id": "boneng_am_cn_p16_fault_code_table_continued",
+    "source": {
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "pdf_page": 16,
+      "language": "zh-CN"
+    },
+    "page_class": "fault_code_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": true,
+    "parameter_table_present": false,
+    "expected_tables": [
+      {
+        "table_type": "fault_code",
+        "required_columns": [
+          "故障名称",
+          "故障子码",
+          "子码含义",
+          "解决对策序号"
+        ],
+        "cross_page_group": "boneng_am_fault_codes"
+      }
+    ],
+    "rationale": "中文故障处理表续页；检查跨页表头重复和中文多列故障含义抽取。"
+  },
+  {
+    "sample_id": "boneng_am_cn_p30_fault_handling_parameters",
+    "source": {
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "pdf_page": 30,
+      "language": "zh-CN"
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "功能码",
+          "名称",
+          "设定范围",
+          "出厂值",
+          "通讯地址"
+        ]
+      }
+    ],
+    "rationale": "中文故障处理参数表；用于覆盖功能码、出厂值、通讯地址等本土手册常见列名。"
+  },
+  {
+    "sample_id": "boneng_am_cn_p31_fault_record_parameters",
+    "source": {
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "pdf_page": 31,
+      "language": "zh-CN"
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "功能码",
+          "名称",
+          "设定范围",
+          "出厂值",
+          "通讯地址"
+        ]
+      }
+    ],
+    "rationale": "中文最近一次故障记录参数页；检查故障记录字段与普通参数行共存。"
+  },
+  {
+    "sample_id": "boneng_am_cn_p32_previous_fault_record_parameters",
+    "source": {
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "pdf_page": 32,
+      "language": "zh-CN"
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "功能码",
+          "名称",
+          "设定范围",
+          "出厂值",
+          "通讯地址"
+        ]
+      }
+    ],
+    "rationale": "中文前两次故障记录参数页；用于覆盖连续故障记录表和页内重复字段。"
+  },
+  {
+    "sample_id": "siemens_v20_cn_p59_bop_parameter_editing",
+    "source": {
+      "vendor": "Siemens",
+      "manual_title": "SINAMICS V20 变频器操作说明",
+      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+      "pdf_page": 59,
+      "language": "zh-CN"
+    },
+    "page_class": "procedure_text",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": false,
+    "expected_tables": [],
+    "rationale": "中文BOP参数编辑步骤页；检查按钮符号、参数号和操作流程抽取。"
+  },
+  {
+    "sample_id": "siemens_v20_cn_p381_faults_and_alarms_intro",
+    "source": {
+      "vendor": "Siemens",
+      "manual_title": "SINAMICS V20 变频器操作说明",
+      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+      "pdf_page": 381,
+      "language": "zh-CN"
+    },
+    "page_class": "troubleshooting_text",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": false,
+    "expected_tables": [],
+    "rationale": "中文故障和报警章节说明页；用于覆盖F码/A码规则、确认与复位文本。"
+  },
+  {
+    "sample_id": "siemens_v20_cn_p393_alarm_code_table",
+    "source": {
+      "vendor": "Siemens",
+      "manual_title": "SINAMICS V20 变频器操作说明",
+      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+      "pdf_page": 393,
+      "language": "zh-CN"
+    },
+    "page_class": "fault_code_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": true,
+    "parameter_table_present": false,
+    "expected_tables": [
+      {
+        "table_type": "fault_code",
+        "required_columns": [
+          "报警代码",
+          "原因",
+          "应对措施"
+        ]
+      }
+    ],
+    "rationale": "中文报警代码表；用于校准报警代码、原因和应对措施的结构化抽取。"
+  },
+  {
+    "sample_id": "boneng_am_cn_p11_motor_control_identification",
+    "source": {
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "pdf_page": 11,
+      "language": "zh-CN"
+    },
+    "page_class": "complex_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "功能码",
+          "参数名称",
+          "出厂值",
+          "设定范围",
+          "描述"
+        ]
+      }
+    ],
+    "rationale": "中文马达控制方式与参数辨识说明混合参数表；用于覆盖调试流程和功能码表共页。"
+  },
+  {
+    "sample_id": "boneng_am_cn_p18_drive_info_parameters",
+    "source": {
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "pdf_page": 18,
+      "language": "zh-CN"
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "功能码",
+          "名称",
+          "设定范围",
+          "出厂值",
+          "通讯地址"
+        ]
+      }
+    ],
+    "rationale": "中文变频器信息与设置参数页；用于覆盖版本号、电压、电流等设备信息参数。"
+  },
+  {
+    "sample_id": "boneng_am_cn_p21_system_control_parameters",
+    "source": {
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "pdf_page": 21,
+      "language": "zh-CN"
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "功能码",
+          "名称",
+          "设定范围",
+          "出厂值",
+          "通讯地址"
+        ]
+      }
+    ],
+    "rationale": "中文系统控制命令参数表，包含故障复位来源和辨识请求；用于覆盖控制命令类功能码。"
+  },
+  {
+    "sample_id": "boneng_am_cn_p28_modbus_settings_parameters",
+    "source": {
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "pdf_page": 28,
+      "language": "zh-CN"
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "功能码",
+          "名称",
+          "设定范围",
+          "出厂值",
+          "通讯地址"
+        ]
+      }
+    ],
+    "rationale": "中文Modbus通讯设置参数表；用于覆盖波特率、数据格式、本机地址等通讯字段。"
+  },
+  {
+    "sample_id": "boneng_am_cn_p40_fba_fault_flags",
+    "source": {
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "pdf_page": 40,
+      "language": "zh-CN"
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "功能码",
+          "名称",
+          "设定范围",
+          "出厂值",
+          "通讯地址"
+        ]
+      }
+    ],
+    "rationale": "中文FBA与故障标识参数页；用于覆盖二进制互联、Modbus故障复位等本土调试字段。"
+  },
+  {
+    "sample_id": "boneng_am_cn_p45_rtu_frame_rules",
+    "source": {
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "pdf_page": 45,
+      "language": "zh-CN"
+    },
+    "page_class": "procedure_text",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": false,
+    "expected_tables": [],
+    "rationale": "中文RTU数据帧规则页；用于覆盖通讯协议步骤文本、时间间隔和CRC说明。"
+  },
+  {
+    "sample_id": "boneng_am_cn_p46_modbus_command_frame_table",
+    "source": {
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "pdf_page": 46,
+      "language": "zh-CN"
+    },
+    "page_class": "complex_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": false,
+    "expected_tables": [
+      {
+        "table_type": "protocol_frame",
+        "required_columns": [
+          "从机地址",
+          "Modbus功能码",
+          "地址高位",
+          "地址低位",
+          "CRC低位"
+        ]
+      }
+    ],
+    "rationale": "中文Modbus命令帧结构表；用于覆盖非参数类复杂表格和十六进制字段。"
+  },
+  {
+    "sample_id": "boneng_am_cn_p50_modbus_control_command_table",
+    "source": {
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "pdf_page": 50,
+      "language": "zh-CN"
+    },
+    "page_class": "complex_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "功能码",
+          "名称",
+          "设定范围",
+          "出厂值",
+          "通讯地址"
+        ]
+      }
+    ],
+    "rationale": "中文Modbus控制命令与功能码混合页；用于覆盖通讯控制命令表和参数表混排。"
+  },
+  {
+    "sample_id": "boneng_am_cn_p51_modbus_motor_control_example",
+    "source": {
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "pdf_page": 51,
+      "language": "zh-CN"
+    },
+    "page_class": "complex_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "功能码编号",
+          "功能码名",
+          "设置值",
+          "说明"
+        ]
+      }
+    ],
+    "rationale": "中文电机启停和速度设定示例页；用于覆盖示例步骤与多张设置表连续出现。"
+  },
+  {
+    "sample_id": "boneng_am_cn_p52_modbus_write_examples",
+    "source": {
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "pdf_page": 52,
+      "language": "zh-CN"
+    },
+    "page_class": "procedure_text",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": false,
+    "expected_tables": [],
+    "rationale": "中文Modbus写命令示例页；用于覆盖命令帧、启停、点动和速度设定操作说明。"
+  },
+  {
+    "sample_id": "siemens_v20_cn_p211_drive_status_parameters",
+    "source": {
+      "vendor": "Siemens",
+      "manual_title": "SINAMICS V20 变频器操作说明",
+      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+      "pdf_page": 211,
+      "language": "zh-CN"
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "参数",
+          "功能",
+          "范围",
+          "工厂缺省值",
+          "访问级别"
+        ]
+      }
+    ],
+    "rationale": "中文V20参数列表起始页，包含变频器状态；用于覆盖西门子参数表标准列。"
+  },
+  {
+    "sample_id": "siemens_v20_cn_p212_display_parameters",
+    "source": {
+      "vendor": "Siemens",
+      "manual_title": "SINAMICS V20 变频器操作说明",
+      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+      "pdf_page": 212,
+      "language": "zh-CN"
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "参数",
+          "功能",
+          "范围",
+          "工厂缺省值",
+          "访问级别"
+        ]
+      }
+    ],
+    "rationale": "中文默认显示与背景光参数页；用于覆盖长说明和参数行同页。"
+  },
+  {
+    "sample_id": "siemens_v20_cn_p264_recent_fault_trip_parameters",
+    "source": {
+      "vendor": "Siemens",
+      "manual_title": "SINAMICS V20 变频器操作说明",
+      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+      "pdf_page": 264,
+      "language": "zh-CN"
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "参数",
+          "功能",
+          "范围",
+          "工厂缺省值",
+          "访问级别"
+        ]
+      }
+    ],
+    "rationale": "中文最近故障跳闸参数页；用于区分故障记录参数与真正故障代码表。"
+  },
+  {
+    "sample_id": "siemens_v20_cn_p265_fault_value_parameters",
+    "source": {
+      "vendor": "Siemens",
+      "manual_title": "SINAMICS V20 变频器操作说明",
+      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+      "pdf_page": 265,
+      "language": "zh-CN"
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "参数",
+          "功能",
+          "范围",
+          "工厂缺省值",
+          "访问级别"
+        ]
+      }
+    ],
+    "rationale": "中文故障值参数页；用于覆盖r0949多下标故障值记录。"
+  },
+  {
+    "sample_id": "siemens_v20_cn_p266_fault_status_words",
+    "source": {
+      "vendor": "Siemens",
+      "manual_title": "SINAMICS V20 变频器操作说明",
+      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+      "pdf_page": 266,
+      "language": "zh-CN"
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "参数",
+          "功能",
+          "范围",
+          "工厂缺省值",
+          "访问级别"
+        ]
+      }
+    ],
+    "rationale": "中文故障状态字参数页；用于覆盖状态字、位字段和故障记录参数。"
   }
 ]
