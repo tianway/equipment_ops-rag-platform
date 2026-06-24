@@ -5,6 +5,11 @@ from equipment_ops_rag_platform.answering.answerability import (
     AnswerabilityStatus,
     RecallThresholdGate,
 )
+from equipment_ops_rag_platform.answering.citations import (
+    CitationValidationResult,
+    InvalidCitation,
+    validate_generated_answer_citations,
+)
 from equipment_ops_rag_platform.answering.generation import (
     AnswerSegment,
     GeneratedAnswer,
@@ -17,7 +22,10 @@ __all__ = [
     "AnswerabilityReason",
     "AnswerabilityStatus",
     "AnswerSegment",
+    "CitationValidationResult",
     "GeneratedAnswer",
+    "InvalidCitation",
     "RecallThresholdGate",
     "generate_grounded_answer",
+    "validate_generated_answer_citations",
 ]
