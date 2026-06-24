@@ -1,30 +1,40 @@
+## 0. 实现约束（开始任何 task 前必读）
+
+> 完整项目级约定见 `openspec/project.md`；但 apply 阶段只注入本 change 的 artifact，故核心硬约束在此重申，**实现必须遵守**：
+> - **模型**：生成/视觉用百炼 Qwen（Qwen-Plus / Qwen-VL），**禁止 Claude/Anthropic API 或 `anthropic` SDK**；embedding/rerank 用自托管 BGE；模型一律藏能力接口（Embedder/Reranker/ChatLLM/VisionParser）后。
+> - **依赖**：用 uv（不用 conda）、`uv.lock` 锁定、导出 requirements.txt；不擅自加依赖；编排不依赖 LangChain 全家桶；商品化边缘件借库并藏端口后、差异化/安全核心自写。
+> - **Git**：每完成一个 task 即 commit（中文、简洁清晰、说清做了什么）；每完成一个阶段 push 到远端 GitHub；v1 大版本完成且确认无误后从 dev 向 main 提 PR。
+> - **编码**：注释用中文、简洁讲"为什么"；中文文件 UTF-8；Windows 用 pwsh。
+> - **安全心法**：拿不准 → 倒向"最不静默误导"的路（解析升级 / 拒答 / 改写不注入 / 直出落完整管道）；静默错 > 显性失败。
+> - **求证**：涉及模型 ID / API / 框架 / 版本先查官方文档核实、不臆断（如**百炼 Qwen 具体模型 ID**）；改完实际运行 / 测试 / 验证；CI 护栏不得绕过。
+
 ## 1. 项目骨架与基础设施
 
-- [ ] 1.1 初始化 Python 3.11+ 项目（uv 管理虚拟环境与依赖、ruff 配置、目录结构）；用 uv.lock 锁定，并以 `uv export --format requirements-txt` 导出 requirements.txt 供部署
-- [ ] 1.2 引入 FastAPI、arq、pydantic-settings，建立配置驱动的 settings（含各能力 provider 选择项）
-- [ ] 1.3 编写 Docker Compose，拉起 Milvus standalone、PostgreSQL、Redis
-- [ ] 1.4 配置结构化日志与基础健康检查接口
+- [x] 1.1 初始化 Python 3.11+ 项目（uv 管理虚拟环境与依赖、ruff 配置、目录结构）；用 uv.lock 锁定，并以 `uv export --format requirements-txt` 导出 requirements.txt 供部署
+- [x] 1.2 引入 FastAPI、arq、pydantic-settings，建立配置驱动的 settings（含各能力 provider 选择项）
+- [x] 1.3 编写 Docker Compose，拉起 Milvus standalone、PostgreSQL、Redis
+- [x] 1.4 配置结构化日志与基础健康检查接口
 
 ## 2. 可切换模型层（model-serving）
 
-- [ ] 2.1 定义按能力抽象接口：Embedder / Reranker / ChatLLM / VisionParser（上层不见 provider）
-- [ ] 2.2 用 TEI/Infinity 自托管 BGE-M3 与 bge-reranker-v2-m3，纳入 Compose，实现 Embedder/Reranker 客户端
-- [ ] 2.3 实现 ChatLLM（Qwen-Plus 百炼）与 VisionParser（Qwen-VL 百炼）客户端，核实并固定模型 ID/版本
-- [ ] 2.4 实现 provider 配置驱动切换；ChatLLM 支持"生成"与"judge"两种调用
-- [ ] 2.5 实现 embedding 模型标识写入索引元数据 + 启动/检索前一致性校验（不一致即阻断）；作为版本三元组兼容性检查的一轴，stale 单元标记、不自动重建
+- [x] 2.1 定义按能力抽象接口：Embedder / Reranker / ChatLLM / VisionParser（上层不见 provider）
+- [x] 2.2 用 TEI/Infinity 自托管 BGE-M3 与 bge-reranker-v2-m3，纳入 Compose，实现 Embedder/Reranker 客户端
+- [x] 2.3 实现 ChatLLM（Qwen-Plus 百炼）与 VisionParser（Qwen-VL 百炼）客户端，核实并固定模型 ID/版本
+- [x] 2.4 实现 provider 配置驱动切换；ChatLLM 支持"生成"与"judge"两种调用
+- [x] 2.5 实现 embedding 模型标识写入索引元数据 + 启动/检索前一致性校验（不一致即阻断）；作为版本三元组兼容性检查的一轴，stale 单元标记、不自动重建
 
 ## 3. 数据模型与存储
 
-- [ ] 3.1 设计 Postgres schema：租户、文档登记、入库任务状态、评测结果（应用层 system-of-record；故障码数据归 Milvus，不在此另存）
-- [ ] 3.2 设计 Milvus collection：dense 向量 + BM25/sparse + scalar 字段（code 等）+ metadata（来源/类型/embedding 模型）；故障码展开行作为带 code 标量字段的 entity，精确查找用 `code==` 标量过滤、语义召回用其向量
-- [ ] 3.3 定义统一单元数据模型（散文块/故障码行/参数行）与不可变来源元数据、small→big 父子关系、版本三元组（源手册版本/解析器版本/embedding 模型版本）与 superseded 标记
+- [x] 3.1 设计 Postgres schema：租户、文档登记、入库任务状态、评测结果（应用层 system-of-record；故障码数据归 Milvus，不在此另存）
+- [x] 3.2 设计 Milvus collection：dense 向量 + BM25/sparse + scalar 字段（code 等）+ metadata（来源/类型/embedding 模型）；故障码展开行作为带 code 标量字段的 entity，精确查找用 `code==` 标量过滤、语义召回用其向量
+- [x] 3.3 定义统一单元数据模型（散文块/故障码行/参数行）与不可变来源元数据、small→big 父子关系、版本三元组（源手册版本/解析器版本/embedding 模型版本）与 superseded 标记
 
 ## 4. 异步入库管道（document-ingestion）
 
-- [ ] 4.1 实现上传接口与 arq 任务派发，返回任务标识、可查状态
-- [ ] 4.2 实现分层解析与升级路由：结构分诊（解析前）+ 产物体检（解析后，含表结构合理性）决定升级；故障码表拿不准保守升级；v1 先两层（廉价+VLM）、中间 ML 层据解析质量集决定是否补；视觉层可插拔降级；记录解析路径与升级原因
-- [ ] 4.3 实现表格类型感知与故障码表处理：表头同义词词典 + code 列内容信号双信号识别故障码表/参数表（不确定则升级 VLM）；跨页表按"开表状态机 + 拼接判据"整体处理（剔重复表头、合并跨页断行）；行级展开为结构化记录；入库前行级校验（可配置 code 模式 + ≥1 内容字段非空，不合格隔离）；参数表作查表单元
-- [ ] 4.4 实现 small→big 切块与来源元数据钉死
+- [x] 4.1 实现上传接口与 arq 任务派发，返回任务标识、可查状态
+- [x] 4.2 实现分层解析与升级路由：结构分诊（解析前）+ 产物体检（解析后，含表结构合理性）决定升级；故障码表拿不准保守升级；v1 先两层（廉价+VLM）、中间 ML 层据解析质量集决定是否补；视觉层可插拔降级；记录解析路径与升级原因
+- [x] 4.3 实现表格类型感知与故障码表处理：表头同义词词典 + code 列内容信号双信号识别故障码表/参数表（不确定则升级 VLM）；跨页表按"开表状态机 + 拼接判据"整体处理（剔重复表头、合并跨页断行）；行级展开为结构化记录；入库前行级校验（可配置 code 模式 + ≥1 内容字段非空，不合格隔离）；参数表作查表单元
+- [x] 4.4 实现 small→big 切块与来源元数据钉死
 - [ ] 4.5 实现向量化与写入：所有单元（含故障码展开行）写入 Milvus；故障码行携带 code 标量字段，精确查找与语义召回共用同一份数据
 - [ ] 4.6 实现幂等与内容寻址增量 diff：身份=内容哈希+稳定 unit_id（扛页码偏移/移动）；分轨 diff（故障码按 code 键保谱系、散文按哈希集合）；在 small→big 树上复用（留向量+刷新位置/父子）、复用以 embedding 版本一致为前提；移除单元标记 superseded 不硬删
 - [ ] 4.7 构建解析质量人工标注集（20~50 页覆盖谱系），校准升级阈值、量化各 tier 准确率与故障码表漏判率，纳入回归
