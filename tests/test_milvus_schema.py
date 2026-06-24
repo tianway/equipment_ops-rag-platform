@@ -28,6 +28,8 @@ def test_manual_units_collection_has_scalar_filter_and_metadata_fields() -> None
 
     assert fields["tenant_id"]["partition_key"] is True
     assert fields["code"]["type"] == "VARCHAR"
+    assert indexes["dense_vector"]["index_type"] == "AUTOINDEX"
+    assert indexes["sparse_vector"]["index_type"] == "AUTOINDEX"
     assert indexes["code"]["index_type"] == "INVERTED"
     assert fields["source_metadata"]["type"] == "JSON"
     assert fields["embedding_model_id"]["type"] == "VARCHAR"
