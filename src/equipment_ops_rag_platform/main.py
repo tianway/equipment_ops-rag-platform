@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request
 from equipment_ops_rag_platform.api.health import router as health_router
 from equipment_ops_rag_platform.api.ingestion import router as ingestion_router
 from equipment_ops_rag_platform.api.metrics import router as metrics_router
+from equipment_ops_rag_platform.api.query import router as query_router
 from equipment_ops_rag_platform.core.config import get_settings
 from equipment_ops_rag_platform.core.logging import configure_logging
 from equipment_ops_rag_platform.observability.metrics import metrics_registry
@@ -22,6 +23,7 @@ def create_app() -> FastAPI:
     _install_metrics_middleware(app)
     app.include_router(health_router, prefix="/health")
     app.include_router(ingestion_router)
+    app.include_router(query_router)
     app.include_router(metrics_router)
     return app
 

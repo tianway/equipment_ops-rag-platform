@@ -1,0 +1,84 @@
+import hmac
+import json
+from base64 import urlsafe_b64encode
+from hashlib import sha256
+
+from fastapi.testclient import TestClient
+
+from equipment_ops_rag_platform.main import create_app
+from equipment_ops_rag_platform.query import QueryCitation, QueryResult, get_query_service
+
+
+class FakeQueryService:
+    def __init__(self) -> None:
+        self.calls: list[dict[str, str]] = []
+
+    async def answer_query(self, *, tenant_id: str, user_id: str, query: str) -> QueryResult:
+        self.calls.append({"tenant_id": tenant_id, "user_id": user_id, "query": query})
+        return QueryResult(
+            answer="E05 表示过载。",
+            refused=False,
+            citations=(QueryCitation(unit_id="fault-e05", page_numbers=(15,)),),
+        )
+
+
+def test_query_endpoint_returns_answer_with_citations() -> None:
+    app = create_app()
+    service = FakeQueryService()
+    app.dependency_overrides[get_query_service] = lambda: service
+    client = TestClient(app)
+
+    response = client.post(
+        "/query",
+        headers=_auth_headers(),
+        json={"query": "E05 是什么"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "answer": "E05 表示过载。",
+        "refused": False,
+        "citations": [{"unit_id": "fault-e05", "page_numbers": [15]}],
+    }
+    assert service.calls == [
+        {"tenant_id": "tenant-1", "user_id": "user-1", "query": "E05 是什么"}
+    ]
+
+
+def test_query_endpoint_requires_authentication() -> None:
+    client = TestClient(create_app())
+
+    response = client.post("/query", json={"query": "E05 是什么"})
+
+    assert response.status_code == 401
+
+
+def test_openapi_includes_core_api_paths() -> None:
+    client = TestClient(create_app())
+
+    paths = client.get("/openapi.json").json()["paths"]
+
+    assert "/ingestion/jobs" in paths
+    assert "/ingestion/jobs/{job_id}" in paths
+    assert "/query" in paths
+
+
+def _auth_headers() -> dict[str, str]:
+    return {"Authorization": f"Bearer {_jwt({'sub': 'user-1', 'tenant_id': 'tenant-1'})}"}
+
+
+def _jwt(payload: dict[str, object], secret: str = "dev-only-change-me") -> str:
+    header = {"alg": "HS256", "typ": "JWT"}
+    header_segment = _b64_json(header)
+    payload_segment = _b64_json(payload)
+    signed_payload = f"{header_segment}.{payload_segment}".encode("ascii")
+    signature = hmac.new(secret.encode("utf-8"), signed_payload, sha256).digest()
+    return f"{header_segment}.{payload_segment}.{_b64(signature)}"
+
+
+def _b64_json(payload: dict[str, object]) -> str:
+    return _b64(json.dumps(payload, separators=(",", ":")).encode("utf-8"))
+
+
+def _b64(payload: bytes) -> str:
+    return urlsafe_b64encode(payload).decode("ascii").rstrip("=")
