@@ -42,7 +42,7 @@ class IngestionTaskQueue(Protocol):
     ) -> EnqueuedIngestionJob:
         """Queue a document ingestion job and return its public identifier."""
 
-    async def get_job_status(self, job_id: str) -> IngestionJobState:
+    async def get_job_status(self, job_id: str, *, tenant_id: str) -> IngestionJobState:
         """Return the current ingestion job status."""
 
 
@@ -77,7 +77,7 @@ class ArqIngestionTaskQueue:
             content_hash=content_hash,
         )
 
-    async def get_job_status(self, job_id: str) -> IngestionJobState:
+    async def get_job_status(self, job_id: str, *, tenant_id: str) -> IngestionJobState:
         redis = await create_pool(_redis_settings(self._settings))
         try:
             status = await Job(job_id, redis).status()

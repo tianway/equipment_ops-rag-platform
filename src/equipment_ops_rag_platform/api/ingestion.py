@@ -1,7 +1,7 @@
 import hashlib
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from pydantic import BaseModel
 
 from equipment_ops_rag_platform.core.auth import AuthenticatedPrincipal, require_principal
@@ -31,7 +31,6 @@ class IngestionStatusResponse(BaseModel):
 async def submit_ingestion_job(
     principal: Annotated[AuthenticatedPrincipal, Depends(require_principal)],
     queue: Annotated[IngestionTaskQueue, Depends(get_ingestion_task_queue)],
-    tenant_id: Annotated[str, Form()],
     file: Annotated[UploadFile, File()],
 ) -> SubmitIngestionResponse:
     content = await file.read()
@@ -42,7 +41,7 @@ async def submit_ingestion_job(
         )
 
     enqueued = await queue.enqueue_document(
-        tenant_id=tenant_id,
+        tenant_id=principal.tenant_id,
         filename=file.filename or "uploaded-document",
         content_hash=hashlib.sha256(content).hexdigest(),
         content_size=len(content),
@@ -56,7 +55,7 @@ async def get_ingestion_job_status(
     principal: Annotated[AuthenticatedPrincipal, Depends(require_principal)],
     queue: Annotated[IngestionTaskQueue, Depends(get_ingestion_task_queue)],
 ) -> IngestionStatusResponse:
-    state = await queue.get_job_status(job_id)
+    state = await queue.get_job_status(job_id, tenant_id=principal.tenant_id)
     return _status_response(state)
 
 

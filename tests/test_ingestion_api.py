@@ -18,6 +18,7 @@ from equipment_ops_rag_platform.main import create_app
 class FakeIngestionQueue:
     def __init__(self) -> None:
         self.enqueued: list[dict[str, object]] = []
+        self.status_queries: list[dict[str, str]] = []
 
     async def enqueue_document(
         self,
@@ -42,7 +43,8 @@ class FakeIngestionQueue:
             content_hash=content_hash,
         )
 
-    async def get_job_status(self, job_id: str) -> IngestionJobState:
+    async def get_job_status(self, job_id: str, *, tenant_id: str) -> IngestionJobState:
+        self.status_queries.append({"job_id": job_id, "tenant_id": tenant_id})
         return IngestionJobState(job_id=job_id, status=IngestionJobStatus.queued)
 
 
@@ -55,7 +57,6 @@ def test_submit_ingestion_job_returns_accepted_status() -> None:
     response = client.post(
         "/ingestion/jobs",
         headers=_auth_headers(),
-        data={"tenant_id": "tenant-1"},
         files={"file": ("manual.pdf", b"pdf-bytes", "application/pdf")},
     )
 
@@ -70,6 +71,23 @@ def test_submit_ingestion_job_returns_accepted_status() -> None:
     assert queue.enqueued[0]["content_size"] == len(b"pdf-bytes")
 
 
+def test_submit_ingestion_job_uses_authenticated_tenant_not_form_tenant() -> None:
+    app = create_app()
+    queue = FakeIngestionQueue()
+    app.dependency_overrides[get_ingestion_task_queue] = lambda: queue
+    client = TestClient(app)
+
+    response = client.post(
+        "/ingestion/jobs",
+        headers=_auth_headers(tenant_id="tenant-1"),
+        data={"tenant_id": "tenant-2"},
+        files={"file": ("manual.pdf", b"pdf-bytes", "application/pdf")},
+    )
+
+    assert response.status_code == 202
+    assert queue.enqueued[0]["tenant_id"] == "tenant-1"
+
+
 def test_submit_ingestion_job_rejects_empty_file() -> None:
     app = create_app()
     app.dependency_overrides[get_ingestion_task_queue] = lambda: FakeIngestionQueue()
@@ -78,7 +96,6 @@ def test_submit_ingestion_job_rejects_empty_file() -> None:
     response = client.post(
         "/ingestion/jobs",
         headers=_auth_headers(),
-        data={"tenant_id": "tenant-1"},
         files={"file": ("manual.pdf", b"", "application/pdf")},
     )
 
@@ -92,7 +109,6 @@ def test_submit_ingestion_job_rejects_missing_token() -> None:
 
     response = client.post(
         "/ingestion/jobs",
-        data={"tenant_id": "tenant-1"},
         files={"file": ("manual.pdf", b"pdf-bytes", "application/pdf")},
     )
 
@@ -102,17 +118,19 @@ def test_submit_ingestion_job_rejects_missing_token() -> None:
 
 def test_get_ingestion_job_status() -> None:
     app = create_app()
-    app.dependency_overrides[get_ingestion_task_queue] = lambda: FakeIngestionQueue()
+    queue = FakeIngestionQueue()
+    app.dependency_overrides[get_ingestion_task_queue] = lambda: queue
     client = TestClient(app)
 
-    response = client.get("/ingestion/jobs/job-1", headers=_auth_headers())
+    response = client.get("/ingestion/jobs/job-1", headers=_auth_headers(tenant_id="tenant-1"))
 
     assert response.status_code == 200
     assert response.json() == {"job_id": "job-1", "status": "queued"}
+    assert queue.status_queries == [{"job_id": "job-1", "tenant_id": "tenant-1"}]
 
 
-def _auth_headers() -> dict[str, str]:
-    return {"Authorization": f"Bearer {_jwt({'sub': 'user-1', 'tenant_id': 'tenant-1'})}"}
+def _auth_headers(*, tenant_id: str = "tenant-1") -> dict[str, str]:
+    return {"Authorization": f"Bearer {_jwt({'sub': 'user-1', 'tenant_id': tenant_id})}"}
 
 
 def _jwt(payload: dict[str, object], secret: str = "dev-only-change-me") -> str:
