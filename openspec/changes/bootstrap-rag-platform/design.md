@@ -4,6 +4,8 @@
 
 约束：无多机资源做模型横评；生成/视觉依赖外部百炼 API（需可降级）；具体模型 ID、第三方工具能力以官方文档为准。
 
+**实现者必读**：项目级硬约束与开发约定（选型禁用 Claude/Anthropic API、uv 管依赖、dev/main 分支、每 task commit / 阶段 push / v1 提 PR、中文注释、安全心法等）见 [`openspec/project.md`](../../project.md)，实现时必须遵守。
+
 ## Goals / Non-Goals
 
 **Goals:**
@@ -144,7 +146,7 @@ FastAPI（异步、OpenAPI）+ 自写薄编排（差异化/安全核心自写、
 
 ## Open Questions
 
-- 百炼具体模型 ID/版本（Qwen-Plus 写法 "qwen-3.7plus" 待映射到确切 ID）、Qwen-VL 具体型号。
+- 百炼生成模型已确认用 `qwen3.7-plus`（用户确认，已定）；视觉解析模型当前 config 暂用同一 ID，若其非多模态需改用 Qwen-VL 系（开放点）。
 - TEI 是否同时托管 reranker；否则 reranker 用 Infinity 或 FlagEmbedding 自起服务。
 - Milvus 内置 BM25 / scalar 过滤的版本要求与具体语法。
 - Qwen 稳定出 JSON 的机制（response_format json_schema / function-calling）。

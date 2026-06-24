@@ -40,4 +40,4 @@
 - 模型服务：TEI/Infinity（自托管 BGE）、阿里云百炼 API（Qwen-Plus/Qwen-VL）。
 - 外部依赖：依赖百炼 API（生成/视觉），架构上做成可插拔，断网可降级（纯开源解析、自托管模型）。
 - 部署：Docker Compose 编排全套服务。
-- 待核实（落地时查官方文档）：百炼具体模型 ID/版本（Qwen-Plus 写法为 "qwen-3.7plus"）、TEI 是否托管 reranker、Infinity OpenAI 兼容性、Milvus 内置 BM25/scalar 过滤（含 partition key 多租户）的版本与语法、Qwen 稳定出 JSON 的机制、故障码 code 模式覆盖面与解析升级阈值（以实际手册标定）、Langfuse 自托管/v3 自托管 footprint、Langfuse vs LangSmith 选型现状。
+- 待核实（落地时查官方文档）：百炼生成模型已确认 `qwen3.7-plus`（视觉模型型号为开放点）、TEI 是否托管 reranker、Infinity OpenAI 兼容性、Milvus 内置 BM25/scalar 过滤（含 partition key 多租户）的版本与语法、Qwen 稳定出 JSON 的机制、故障码 code 模式覆盖面与解析升级阈值（以实际手册标定）、Langfuse 自托管/v3 自托管 footprint、Langfuse vs LangSmith 选型现状。
