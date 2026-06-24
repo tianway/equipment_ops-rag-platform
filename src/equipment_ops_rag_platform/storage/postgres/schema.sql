@@ -78,3 +78,32 @@ CREATE TABLE IF NOT EXISTS evaluation_results (
 
 CREATE INDEX IF NOT EXISTS idx_evaluation_results_tenant_dataset
     ON evaluation_results (tenant_id, dataset_name, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS conversation_sessions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+    current_manual_version TEXT,
+    entity_ledger_summary TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (tenant_id, user_id, session_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_conversation_sessions_tenant_user
+    ON conversation_sessions (tenant_id, user_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS conversation_messages (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    session_ref UUID NOT NULL REFERENCES conversation_sessions(id) ON DELETE CASCADE,
+    turn_index INTEGER NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+    content TEXT NOT NULL,
+    rewritten_query TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (session_ref, turn_index)
+);
+
+CREATE INDEX IF NOT EXISTS idx_conversation_messages_session_turn
+    ON conversation_messages (session_ref, turn_index DESC);
