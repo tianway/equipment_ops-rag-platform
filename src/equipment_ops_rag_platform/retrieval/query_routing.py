@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 
 class QueryRoute(StrEnum):
+    direct_faq = "direct_faq"
     direct_fault_code = "direct_fault_code"
     hybrid_retrieval = "hybrid_retrieval"
 
@@ -14,16 +15,27 @@ class QueryRouteReason(StrEnum):
     ambiguous_fault_code = "ambiguous_fault_code"
     numeric_code_without_marker = "numeric_code_without_marker"
     extra_constraints = "extra_constraints"
+    exact_faq = "exact_faq"
     exact_fault_code = "exact_fault_code"
+
+
+class FAQEntry(BaseModel):
+    faq_id: str
+    question: str
+    answer: str
+    aliases: tuple[str, ...] = ()
+    tags: tuple[str, ...] = ()
 
 
 class QueryRouteDecision(BaseModel):
     route: QueryRoute
     fault_code: str | None = None
+    faq_id: str | None = None
+    direct_answer: str | None = None
     reasons: tuple[QueryRouteReason, ...] = Field(default_factory=tuple)
 
 
-class FaultCodeQueryRouter:
+class DirectAnswerQueryRouter:
     _code_pattern = re.compile(
         r"(?<![A-Za-z0-9])(?:[A-Za-z]{1,4}[-_.]?\d{1,5}(?:\.\d{1,3})?|\d{1,5})(?![A-Za-z0-9])"
     )
@@ -59,8 +71,20 @@ class FaultCodeQueryRouter:
         "是",
     )
 
+    def __init__(self, faq_entries: tuple[FAQEntry, ...] = ()) -> None:
+        self._faq_entries = faq_entries
+
     def route(self, query: str) -> QueryRouteDecision:
         normalized_query = query.strip()
+        faq_entry = self._match_faq(normalized_query)
+        if faq_entry is not None:
+            return QueryRouteDecision(
+                route=QueryRoute.direct_faq,
+                faq_id=faq_entry.faq_id,
+                direct_answer=faq_entry.answer,
+                reasons=(QueryRouteReason.exact_faq,),
+            )
+
         codes = self._extract_codes(normalized_query)
         if not codes:
             return QueryRouteDecision(
@@ -104,6 +128,18 @@ class FaultCodeQueryRouter:
             for match in self._code_pattern.finditer(query)
         )
 
+    def _match_faq(self, query: str) -> FAQEntry | None:
+        normalized_query = _normalize_direct_question(query)
+        for entry in self._faq_entries:
+            if normalized_query == _normalize_direct_question(entry.question):
+                return entry
+            if any(
+                normalized_query == _normalize_direct_question(alias)
+                for alias in entry.aliases
+            ):
+                return entry
+        return None
+
     def _has_extra_constraints(self, query: str, code: str) -> bool:
         remainder = self._code_pattern.sub("", query)
         remainder = self._punctuation_pattern.sub("", remainder)
@@ -113,3 +149,11 @@ class FaultCodeQueryRouter:
             for phrase in self._allowed_phrases:
                 remainder = remainder.replace(phrase, "")
         return bool(remainder)
+
+
+class FaultCodeQueryRouter(DirectAnswerQueryRouter):
+    pass
+
+
+def _normalize_direct_question(query: str) -> str:
+    return DirectAnswerQueryRouter._punctuation_pattern.sub("", query).lower()

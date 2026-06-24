@@ -1,4 +1,6 @@
 from equipment_ops_rag_platform.retrieval.query_routing import (
+    DirectAnswerQueryRouter,
+    FAQEntry,
     FaultCodeQueryRouter,
     QueryRoute,
     QueryRouteDecision,
@@ -6,6 +8,8 @@ from equipment_ops_rag_platform.retrieval.query_routing import (
 )
 
 __all__ = [
+    "DirectAnswerQueryRouter",
+    "FAQEntry",
     "FaultCodeQueryRouter",
     "QueryRoute",
     "QueryRouteDecision",
