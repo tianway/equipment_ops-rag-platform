@@ -1,3 +1,7 @@
+from equipment_ops_rag_platform.conversation.history import (
+    ConversationHistoryManager,
+    ConversationHistoryWindow,
+)
 from equipment_ops_rag_platform.conversation.rewrite import (
     ContextAwareQueryRewriter,
     ConversationTurn,
@@ -11,6 +15,8 @@ from equipment_ops_rag_platform.conversation.store import (
 )
 
 __all__ = [
+    "ConversationHistoryManager",
+    "ConversationHistoryWindow",
     "ConversationSessionKey",
     "ConversationSnapshot",
     "ContextAwareQueryRewriter",
