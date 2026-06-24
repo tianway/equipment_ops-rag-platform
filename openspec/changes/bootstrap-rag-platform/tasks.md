@@ -102,7 +102,7 @@
 - [x] 13.5 接入对话历史：api/query 经 PostgresConversationStore 加载/落库 + 窗口/实体账本（现客户端透传 history、服务端不持久化）
 - [x] 13.6 CI 护栏在岗：CI 跑真实评测产指标 → load_metric_baselines → assert_no_metric_regressions（替换 e2e 写死的 ==1.0）
 - [x] 13.7 RRF 融合策略可配置（RRF/加权可切，供评测对比）
-- [ ] 13.8 补数据级跨租户负例测试（B 取不到 A 的检索数据，非仅断言 filter 串）
+- [x] 13.8 补数据级跨租户负例测试（B 取不到 A 的检索数据，非仅断言 filter 串）
 - [ ] 13.9 确认 vision 模型：qwen3.7-plus 若非多模态，vision_model_id 默认改百炼 VL 模型（config.py:53）
 - [ ] 13.10 Minor：队列深度指标运行期更新、gold_hit_rate 与 recall 区分、人工金标 dependencies 必填、结构化字段比对收紧（不纳入整段 text）
 - [ ] 13.11 配置可运行性（方案 B）：单一 committed `.env.example`（仅密钥/可覆盖：EQUIPMENT_OPS_BAILIAN_API_KEY、EQUIPMENT_OPS_AUTH_JWT_SECRET）；docker-compose 的 app 服务用 `env_file: .env` + `environment:` 覆盖容器内服务主机名（postgres/redis/milvus/tei-embedder/tei-reranker）；`.gitignore` 保持忽略 `.env`、保住 `.env.example` 可提交；用户只编辑一处 `.env`，本地 `uv run` 与 `docker compose up` 均生效

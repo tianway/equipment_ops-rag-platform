@@ -251,13 +251,89 @@ def test_milvus_store_gets_units_by_ids_with_tenant_and_version_filters() -> Non
     assert "superseded == false" in query_filter
 
 
-def _fault_code_unit() -> RetrievalUnit:
+def test_milvus_store_enforces_tenant_filter_before_returning_data() -> None:
+    client = TenantAwareFakeMilvusClient()
+    store = MilvusManualUnitStore(uri="http://localhost:19530", client=client)
+    tenant_a_unit = _fault_code_unit(unit_id="tenant-a-e05", tenant_id="tenant-a")
+    tenant_b_unit = _fault_code_unit(unit_id="tenant-b-e06", tenant_id="tenant-b", code="E06")
+    store.upsert_units(
+        [tenant_a_unit, tenant_b_unit],
+        [[0.1] * BGE_M3_DENSE_DIMENSION, [0.2] * BGE_M3_DENSE_DIMENSION],
+    )
+
+    tenant_b_hits = store.search_bm25(
+        tenant_id="tenant-b",
+        query_text="故障怎么处理",
+        limit=10,
+    )
+    tenant_b_lookup_for_a_code = store.lookup_fault_code(
+        tenant_id="tenant-b",
+        code="E05",
+    )
+
+    assert [hit.unit.unit_id for hit in tenant_b_hits] == ["tenant-b-e06"]
+    assert tenant_b_lookup_for_a_code.exact_units == ()
+
+
+class TenantAwareFakeMilvusClient:
+    def __init__(self) -> None:
+        self.entities: list[dict[str, object]] = []
+
+    def upsert(self, *, collection_name: str, data: list[dict[str, object]]) -> None:
+        self.entities.extend(data)
+
+    def query(
+        self,
+        *,
+        collection_name: str,
+        filter: str,
+        output_fields: list[str],
+        limit: int,
+    ) -> list[dict[str, object]]:
+        return self._filtered_entities(filter)[:limit]
+
+    def search(
+        self,
+        *,
+        collection_name: str,
+        data: list[object],
+        anns_field: str,
+        filter: str,
+        output_fields: list[str],
+        limit: int,
+        search_params: dict[str, object],
+    ) -> list[list[dict[str, object]]]:
+        return [
+            [
+                {"entity": entity, "distance": 0.8}
+                for entity in self._filtered_entities(filter)[:limit]
+            ]
+        ]
+
+    def _filtered_entities(self, filter: str) -> list[dict[str, object]]:
+        tenant_id = _filter_value(filter, "tenant_id")
+        code = _filter_value(filter, "code")
+        return [
+            entity
+            for entity in self.entities
+            if (tenant_id is None or entity["tenant_id"] == tenant_id)
+            and (code is None or entity["code"] == code)
+            and entity["superseded"] is False
+        ]
+
+
+def _fault_code_unit(
+    *,
+    unit_id: str = "fault-e05",
+    tenant_id: str = "tenant-1",
+    code: str = "E05",
+) -> RetrievalUnit:
     return RetrievalUnit(
-        unit_id="fault-e05",
-        tenant_id="tenant-1",
+        unit_id=unit_id,
+        tenant_id=tenant_id,
         manual_id="manual-1",
         unit_type=UnitType.fault_code,
-        text="E05 Overload. Reduce load.",
+        text=f"{code} Overload. Reduce load.",
         source=SourceMetadata(
             document_id="doc-1",
             source_filename="manual.pdf",
@@ -271,11 +347,18 @@ def _fault_code_unit() -> RetrievalUnit:
             embedding_model_id="BAAI/bge-m3",
         ),
         fault_code=FaultCodeFields(
-            code="E05",
+            code=code,
             symptom="Overload",
             resolution="Reduce load",
         ),
     )
+
+
+def _filter_value(filter: str, field: str) -> str | None:
+    marker = f'{field} == "'
+    if marker not in filter:
+        return None
+    return filter.split(marker, 1)[1].split('"', 1)[0]
 
 
 def _milvus_entity(
