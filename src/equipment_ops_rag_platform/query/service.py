@@ -3,16 +3,37 @@ from typing import Annotated, Protocol
 from fastapi import Depends
 from pydantic import BaseModel
 
-from equipment_ops_rag_platform.answering import REFUSAL_MESSAGE, assemble_direct_fault_code_answer
+from equipment_ops_rag_platform.answering import (
+    REFUSAL_MESSAGE,
+    RecallThresholdGate,
+    assemble_direct_fault_code_answer,
+    generate_grounded_answer,
+    validate_answer_provenance,
+    validate_generated_answer_citations,
+)
 from equipment_ops_rag_platform.conversation import (
     ContextAwareQueryRewriter,
     ConversationSafetyFirewall,
     ConversationTurn,
 )
 from equipment_ops_rag_platform.core.config import Settings, get_settings
-from equipment_ops_rag_platform.retrieval import DirectAnswerQueryRouter, QueryRoute
+from equipment_ops_rag_platform.model_serving import (
+    create_chat_llm,
+    create_embedder,
+    create_reranker,
+)
+from equipment_ops_rag_platform.model_serving.ports import ChatLLM, Embedder, Reranker
+from equipment_ops_rag_platform.retrieval import (
+    DirectAnswerQueryRouter,
+    QueryRoute,
+    RecallChannel,
+    RecallHit,
+    expand_small_to_big,
+    reciprocal_rank_fusion,
+    rerank_fused_hits,
+)
 from equipment_ops_rag_platform.storage.milvus import MilvusManualUnitStore
-from equipment_ops_rag_platform.storage.milvus.store import MilvusRetrievedUnit
+from equipment_ops_rag_platform.storage.milvus.store import MilvusRetrievedUnit, MilvusSearchHit
 
 
 class QueryCitation(BaseModel):
@@ -55,15 +76,27 @@ class GroundedQueryService:
         self,
         *,
         store: MilvusManualUnitStore,
+        embedder: Embedder | None = None,
+        reranker: Reranker | None = None,
+        llm: ChatLLM | None = None,
+        answerability_gate: RecallThresholdGate | None = None,
         router: DirectAnswerQueryRouter | None = None,
         rewriter: ContextAwareQueryRewriter | None = None,
         safety_firewall: ConversationSafetyFirewall | None = None,
+        recall_limit: int = 20,
+        fused_limit: int = 20,
         retrieval_limit: int = 5,
     ) -> None:
         self._store = store
+        self._embedder = embedder
+        self._reranker = reranker
+        self._llm = llm
+        self._answerability_gate = answerability_gate or RecallThresholdGate()
         self._router = router or DirectAnswerQueryRouter()
         self._rewriter = rewriter or ContextAwareQueryRewriter()
         self._safety_firewall = safety_firewall or ConversationSafetyFirewall()
+        self._recall_limit = recall_limit
+        self._fused_limit = fused_limit
         self._retrieval_limit = retrieval_limit
 
     async def answer_query(
@@ -85,7 +118,10 @@ class GroundedQueryService:
             return QueryResult(answer=decision.direct_answer, refused=False)
         if decision.route is QueryRoute.direct_fault_code and decision.fault_code:
             return self._answer_fault_code(tenant_id=tenant_id, code=decision.fault_code)
-        return self._answer_from_bm25(tenant_id=tenant_id, query=generation_input.query)
+        return await self._answer_from_full_pipeline(
+            tenant_id=tenant_id,
+            query=generation_input.query,
+        )
 
     def _answer_fault_code(self, *, tenant_id: str, code: str) -> QueryResult:
         lookup = self._store.lookup_fault_code(tenant_id=tenant_id, code=code)
@@ -99,26 +135,93 @@ class GroundedQueryService:
             citations=_citations_for_units(answer.source_units),
         )
 
-    def _answer_from_bm25(self, *, tenant_id: str, query: str) -> QueryResult:
-        hits = self._store.search_bm25(
-            tenant_id=tenant_id,
-            query_text=query,
-            limit=self._retrieval_limit,
-        )
-        if not hits:
+    async def _answer_from_full_pipeline(self, *, tenant_id: str, query: str) -> QueryResult:
+        if self._embedder is None or self._reranker is None or self._llm is None:
             return QueryResult(answer=REFUSAL_MESSAGE, refused=True)
 
-        units = tuple(hit.unit for hit in hits)
+        embedding = await self._embedder.embed_texts([query])
+        dense_hits = self._store.search_dense(
+            tenant_id=tenant_id,
+            dense_vector=embedding.vectors[0],
+            limit=self._recall_limit,
+        )
+        bm25_hits = self._store.search_bm25(
+            tenant_id=tenant_id,
+            query_text=query,
+            limit=self._recall_limit,
+        )
+        fused = reciprocal_rank_fusion(
+            (
+                _recall_hits(dense_hits, RecallChannel.dense),
+                _recall_hits(bm25_hits, RecallChannel.bm25),
+            ),
+            top_k=self._fused_limit,
+        )
+        reranked = await rerank_fused_hits(
+            query,
+            fused,
+            self._reranker,
+            top_k=self._retrieval_limit,
+        )
+        parent_units = self._store.get_units_by_ids(
+            tenant_id=tenant_id,
+            unit_ids=tuple(
+                hit.unit.parent_unit_id
+                for hit in reranked
+                if hit.unit.parent_unit_id is not None
+            ),
+        )
+        contexts = expand_small_to_big(
+            reranked,
+            parent_units_by_id={unit.unit_id: unit for unit in parent_units},
+        )
+        answerability = self._answerability_gate.evaluate(contexts)
+        if not answerability.answerable:
+            return QueryResult(
+                answer=answerability.refusal_message or REFUSAL_MESSAGE,
+                refused=True,
+            )
+
+        generated = await generate_grounded_answer(
+            query=query,
+            contexts=contexts,
+            llm=self._llm,
+        )
+        citation_validation = validate_generated_answer_citations(generated, contexts)
+        if citation_validation.sanitized_answer is None:
+            return QueryResult(answer=REFUSAL_MESSAGE, refused=True)
+
+        provenance = await validate_answer_provenance(
+            citation_validation.sanitized_answer,
+            contexts,
+            self._llm,
+        )
+        if provenance.supported_answer is None:
+            return QueryResult(
+                answer=provenance.refusal_message or REFUSAL_MESSAGE,
+                refused=True,
+            )
+        cited_units = _units_for_citations(
+            tuple(
+                chunk_id
+                for segment in provenance.supported_answer.segments
+                for chunk_id in segment.citations
+            ),
+            tuple(hit.unit for hit in reranked),
+        )
         return QueryResult(
-            answer=units[0].text,
+            answer=provenance.supported_answer.text,
             refused=False,
-            citations=_citations_for_units(units),
+            citations=_citations_for_units(cited_units),
         )
 
 
 def get_query_service(settings: Annotated[Settings, Depends(get_settings)]) -> QueryService:
     return GroundedQueryService(
         store=MilvusManualUnitStore(uri=settings.milvus_uri),
+        embedder=create_embedder(settings),
+        reranker=create_reranker(settings),
+        llm=create_chat_llm(settings),
     )
 
 
@@ -134,3 +237,25 @@ def _page_numbers(unit: MilvusRetrievedUnit) -> tuple[int, ...]:
     if isinstance(value, list | tuple):
         return tuple(page for page in value if isinstance(page, int))
     return ()
+
+
+def _recall_hits(
+    hits: tuple[MilvusSearchHit, ...],
+    channel: RecallChannel,
+) -> tuple[RecallHit, ...]:
+    return tuple(
+        RecallHit(unit=hit.unit, score=hit.score, rank=index, channel=channel)
+        for index, hit in enumerate(hits, start=1)
+    )
+
+
+def _units_for_citations(
+    cited_unit_ids: tuple[str, ...],
+    units: tuple[MilvusRetrievedUnit, ...],
+) -> tuple[MilvusRetrievedUnit, ...]:
+    units_by_id = {unit.unit_id: unit for unit in units}
+    return tuple(
+        units_by_id[unit_id]
+        for unit_id in dict.fromkeys(cited_unit_ids)
+        if unit_id in units_by_id
+    )

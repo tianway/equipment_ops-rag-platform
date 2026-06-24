@@ -1,6 +1,11 @@
 import pytest
 
 from equipment_ops_rag_platform.conversation import QueryRewriteResult
+from equipment_ops_rag_platform.model_serving.types import (
+    EmbeddingBatch,
+    GroundednessJudgement,
+    RerankResult,
+)
 from equipment_ops_rag_platform.query import GroundedQueryService
 from equipment_ops_rag_platform.storage.milvus.store import MilvusRetrievedUnit, MilvusSearchHit
 
@@ -25,8 +30,12 @@ async def test_grounded_query_service_answers_exact_fault_code_with_citation() -
 @pytest.mark.anyio
 async def test_grounded_query_service_answers_bm25_hit_with_citation() -> None:
     unit = _prose_unit()
+    llm = FakeLLM(unit.unit_id, "排除故障原因后按说明复位。")
     service = GroundedQueryService(
-        store=FakeStore(search_hits=(MilvusSearchHit(unit=unit, score=0.8),))
+        store=FakeStore(search_hits=(MilvusSearchHit(unit=unit, score=0.8),)),
+        embedder=FakeEmbedder(),
+        reranker=FakeReranker(),
+        llm=llm,
     )
 
     result = await service.answer_query(
@@ -36,9 +45,10 @@ async def test_grounded_query_service_answers_bm25_hit_with_citation() -> None:
     )
 
     assert result.refused is False
-    assert result.answer == unit.text
+    assert result.answer == "排除故障原因后按说明复位。"
     assert result.citations[0].unit_id == "siemens-v20-reset"
     assert result.citations[0].page_numbers == (381,)
+    assert llm.completed is True
 
 
 @pytest.mark.anyio
@@ -80,6 +90,9 @@ async def test_grounded_query_service_does_not_pass_history_to_retrieval() -> No
     store = FakeStore(search_hits=(MilvusSearchHit(unit=unit, score=0.8),))
     service = GroundedQueryService(
         store=store,
+        embedder=FakeEmbedder(),
+        reranker=FakeReranker(),
+        llm=FakeLLM(unit.unit_id, "E01 故障复位步骤见手册。"),
         rewriter=FakeRewriter("E01 故障复位步骤"),
     )
 
@@ -91,6 +104,7 @@ async def test_grounded_query_service_does_not_pass_history_to_retrieval() -> No
     )
 
     assert store.bm25_queries == ["E01 故障复位步骤"]
+    assert store.dense_queries == [[0.1, 0.2, 0.3]]
 
 
 class FakeStore:
@@ -103,6 +117,7 @@ class FakeStore:
         self.fault_units = fault_units
         self.search_hits = search_hits
         self.bm25_queries: list[str] = []
+        self.dense_queries: list[list[float]] = []
 
     def lookup_fault_code(self, *, tenant_id: str, code: str) -> object:
         return type(
@@ -125,6 +140,24 @@ class FakeStore:
         self.bm25_queries.append(query_text)
         return self.search_hits
 
+    def search_dense(
+        self,
+        *,
+        tenant_id: str,
+        dense_vector: list[float],
+        limit: int,
+    ) -> tuple[MilvusSearchHit, ...]:
+        self.dense_queries.append(dense_vector)
+        return ()
+
+    def get_units_by_ids(
+        self,
+        *,
+        tenant_id: str,
+        unit_ids: tuple[str, ...],
+    ) -> tuple[MilvusRetrievedUnit, ...]:
+        return ()
+
 
 class FakeRewriter:
     def __init__(self, rewritten_query: str) -> None:
@@ -137,6 +170,40 @@ class FakeRewriter:
             used_llm=True,
             reason="test",
         )
+
+
+class FakeEmbedder:
+    async def embed_texts(self, texts):
+        return EmbeddingBatch(model_id="BAAI/bge-m3", vectors=[[0.1, 0.2, 0.3] for _ in texts])
+
+
+class FakeReranker:
+    async def rerank(self, query, candidates, *, top_k=None):
+        selected = candidates[:top_k]
+        return [
+            RerankResult(unit_id=candidate.unit_id, score=0.9 - index * 0.1, rank=index + 1)
+            for index, candidate in enumerate(selected)
+        ]
+
+
+class FakeLLM:
+    def __init__(self, cited_unit_id: str, answer: str) -> None:
+        self.cited_unit_id = cited_unit_id
+        self.answer = answer
+        self.completed = False
+
+    async def complete(self, messages, *, response_schema=None) -> str:
+        self.completed = True
+        return (
+            '{"segments":[{"text":"'
+            + self.answer
+            + '","citations":["'
+            + self.cited_unit_id
+            + '"]}]}'
+        )
+
+    async def judge_groundedness(self, claim: str, evidence: str) -> GroundednessJudgement:
+        return GroundednessJudgement(supported=True)
 
 
 def _conversation_turn(role: str, content: str):

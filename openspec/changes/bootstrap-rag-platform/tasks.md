@@ -45,16 +45,16 @@
 
 - [x] 5.1 实现查询路由：确定性直出判定（保守触发，命中则按 code 短路返回结构化结果、不过 LLM）；未命中或带额外约束则进入完整混合检索
 - [x] 5.2 实现故障码精确查找（Milvus 按 code 标量过滤命中行及邻近行），既供直出短路也作完整管道召回兜底
-- [ ] 5.3 实现 dense + BM25 双路召回与 RRF 融合（融合策略可配置）
-- [ ] 5.4 接入 bge-reranker 重排，输出 top-k；支持异构单元与类型透传
-- [ ] 5.5 实现 small→big 上下文展开
+- [x] 5.3 实现 dense + BM25 双路召回与 RRF 融合（融合策略可配置）
+- [x] 5.4 接入 bge-reranker 重排，输出 top-k；支持异构单元与类型透传
+- [x] 5.5 实现 small→big 上下文展开
 
 ## 6. 生成与溯源（grounded-answering）
 
-- [ ] 6.1 实现召回门槛判定与拒答
-- [ ] 6.2 实现 Qwen-Plus 结构化 JSON 生成（答案片段 + 引用 chunk_id），含 schema 校验与重试兜底
-- [ ] 6.3 实现引用校验（引用必须在召回集内）
-- [ ] 6.4 实现双轨溯源（后验定轨、按引用单元类型选校验）：精确码命中直接组装记录、不过 LLM；生成答案中引用结构化单元的论断走确定性字段比对、引用散文的走 groundedness judge；标注/剔除/全不通过则拒答
+- [x] 6.1 实现召回门槛判定与拒答
+- [x] 6.2 实现 Qwen-Plus 结构化 JSON 生成（答案片段 + 引用 chunk_id），含 schema 校验与重试兜底
+- [x] 6.3 实现引用校验（引用必须在召回集内）
+- [x] 6.4 实现双轨溯源（后验定轨、按引用单元类型选校验）：精确码命中直接组装记录、不过 LLM；生成答案中引用结构化单元的论断走确定性字段比对、引用散文的走 groundedness judge；标注/剔除/全不通过则拒答
 
 ## 7. 评测体系（retrieval-evaluation）
 
@@ -96,7 +96,7 @@
 > 上方 4.2–4.9 / 5.3–5.5 / 6.1–6.4 / 9.1 / 11.1–11.3 已退回 [ ]。各能力的【组件模块】已实现且单测通过、关键安全心法（filter-before-rank、对话防火墙、后验定轨、superseded 不硬删、parse_cache VLM 幂等、表双信号+网兜、人工金标不从行生成+泄漏分层）组件层均已正确落地——**返工是"装配 + 接线 + 修兜底 + 补端到端测试"，非推倒重来**。须遵守 §0 与 `openspec/project.md` 全部约束（Qwen 非 Claude、uv、每 task 中文 commit、查文档不臆断、改完实测）。
 
 - [x] 13.1 [Blocker] 入库管道编排：`ingest_document` 串起 解析→升级路由→表处理(跨页/网兜)→切块→diff→parse_cache→写 Milvus，消费 payload.tenant_id；含参数表查表单元展开、解析路径/升级原因落库(ingestion_jobs.result)；补真实端到端入库测试（现 queue.py:95 ingest_document 为空壳桩）
-- [ ] 13.2 [Blocker] 查询管道编排：service.py 非直出路改为 双路召回→RRF→bge-rerank→small→big→召回门槛→生成(JSON+引用)→引用校验→后验定轨（现仅单路 BM25 取 top-1、绕过 answering/retrieval 全部模块）
+- [x] 13.2 [Blocker] 查询管道编排：service.py 非直出路改为 双路召回→RRF→bge-rerank→small→big→召回门槛→生成(JSON+引用)→引用校验→后验定轨（现仅单路 BM25 取 top-1、绕过 answering/retrieval 全部模块）
 - [ ] 13.3 [Blocker] 直出未命中落完整管道兜底（service.py:90-93 现直接拒答）；改掉 test_public_manual_e2e_smoke.py 中把"E999→拒答"固化为期望的错误断言
 - [ ] 13.4 接入 Langfuse：查询主链路调用 record_query_trace（含改写步）
 - [ ] 13.5 接入对话历史：api/query 经 PostgresConversationStore 加载/落库 + 窗口/实体账本（现客户端透传 history、服务端不持久化）
