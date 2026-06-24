@@ -7,6 +7,7 @@ from equipment_ops_rag_platform.observability import (
     RefusalTrace,
     RerankTrace,
     RetrievalTrace,
+    RewriteTrace,
 )
 
 
@@ -20,6 +21,12 @@ def test_langfuse_trace_recorder_records_rag_stages_and_costs() -> None:
             tenant_id="tenant-1",
             user_id="user-1",
             query="E05 怎么处理",
+            rewrite=RewriteTrace(
+                original_query="这个怎么处理",
+                rewritten_query="E05 怎么处理",
+                used_llm=True,
+                reason="llm_rewrite",
+            ),
             retrieval=RetrievalTrace(
                 query="E05 怎么处理",
                 candidate_unit_ids=("unit-1", "unit-2"),
@@ -46,12 +53,14 @@ def test_langfuse_trace_recorder_records_rag_stages_and_costs() -> None:
     assert client.traces[0]["id"] == "trace-1"
     assert client.traces[0]["metadata"]["tenant_id"] == "tenant-1"
     assert [event["name"] for event in client.trace_obj.events] == [
+        "rewrite",
         "retrieval",
         "rerank",
         "generation",
         "provenance",
         "refusal",
     ]
+    assert client.trace_obj.events[0]["metadata"]["original_query"] == "这个怎么处理"
     assert client.trace_obj.generations[0]["model"] == "qwen3.7-plus"
     assert client.trace_obj.generations[0]["usage"] == {
         "prompt_tokens": 100,

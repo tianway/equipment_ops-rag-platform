@@ -17,6 +17,13 @@ class RetrievalTrace(BaseModel):
     fused_unit_ids: tuple[str, ...] = ()
 
 
+class RewriteTrace(BaseModel):
+    original_query: str
+    rewritten_query: str
+    used_llm: bool = False
+    reason: str | None = None
+
+
 class RerankTrace(BaseModel):
     input_unit_ids: tuple[str, ...] = ()
     output_unit_ids: tuple[str, ...] = ()
@@ -42,6 +49,7 @@ class QueryTrace(BaseModel):
     tenant_id: str
     user_id: str
     query: str
+    rewrite: RewriteTrace | None = None
     retrieval: RetrievalTrace | None = None
     rerank: RerankTrace | None = None
     generation: GenerationTrace | None = None
@@ -71,6 +79,7 @@ class LangfuseTraceRecorder:
                 **trace.metadata,
             },
         )
+        self._record_event(langfuse_trace, "rewrite", trace.rewrite)
         self._record_event(langfuse_trace, "retrieval", trace.retrieval)
         self._record_event(langfuse_trace, "rerank", trace.rerank)
         self._record_event(langfuse_trace, "generation", trace.generation)

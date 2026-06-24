@@ -9,6 +9,8 @@ from equipment_ops_rag_platform.storage.milvus.store import MilvusRetrievedUnit
 class EvaluationBucket(StrEnum):
     code_key_auto = "code_key_auto"
     manual_gold = "manual_gold"
+    multi_turn_coreference = "multi_turn_coreference"
+    multi_turn_topic_shift_negative = "multi_turn_topic_shift_negative"
     negative = "negative"
 
 

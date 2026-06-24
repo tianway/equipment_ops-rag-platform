@@ -7,6 +7,7 @@ from equipment_ops_rag_platform.observability.tracing import (
     RefusalTrace,
     RerankTrace,
     RetrievalTrace,
+    RewriteTrace,
 )
 
 __all__ = [
@@ -18,4 +19,5 @@ __all__ = [
     "RefusalTrace",
     "RerankTrace",
     "RetrievalTrace",
+    "RewriteTrace",
 ]

@@ -34,6 +34,8 @@ class DomainEvaluationResult(BaseModel):
     bucket: EvaluationBucket
     fault_code_correct: bool | None = None
     citation_page_correct: bool | None = None
+    coreference_rewrite_correct: bool | None = None
+    topic_shift_preserved: bool | None = None
 
 
 class EvaluationMetricSet(BaseModel):
@@ -46,6 +48,8 @@ class EvaluationMetricSet(BaseModel):
     refusal_rate: float | None = None
     fault_code_accuracy: float | None = None
     citation_page_accuracy: float | None = None
+    coreference_rewrite_accuracy: float | None = None
+    topic_shift_preservation_accuracy: float | None = None
 
 
 class EvaluationMetricsReport(BaseModel):
@@ -123,6 +127,12 @@ def _compute_metric_set(
         fault_code_accuracy=_boolean_rate(result.fault_code_correct for result in domain_results),
         citation_page_accuracy=_boolean_rate(
             result.citation_page_correct for result in domain_results
+        ),
+        coreference_rewrite_accuracy=_boolean_rate(
+            result.coreference_rewrite_correct for result in domain_results
+        ),
+        topic_shift_preservation_accuracy=_boolean_rate(
+            result.topic_shift_preserved for result in domain_results
         ),
     )
 

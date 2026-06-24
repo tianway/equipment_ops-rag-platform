@@ -131,3 +131,27 @@ def test_leakage_band_for_bm25_rank() -> None:
     assert leakage_band_for_bm25_rank(5) is LeakageBand.medium
     assert leakage_band_for_bm25_rank(11) is LeakageBand.low
     assert leakage_band_for_bm25_rank(None) is LeakageBand.low
+
+
+def test_build_metrics_report_computes_multi_turn_metrics() -> None:
+    report = build_metrics_report(
+        domain_results=(
+            DomainEvaluationResult(
+                case_id="coref-1",
+                bucket=EvaluationBucket.multi_turn_coreference,
+                coreference_rewrite_correct=True,
+            ),
+            DomainEvaluationResult(
+                case_id="topic-shift-1",
+                bucket=EvaluationBucket.multi_turn_topic_shift_negative,
+                topic_shift_preserved=False,
+            ),
+        )
+    )
+
+    assert report.overall.coreference_rewrite_accuracy == 1.0
+    assert report.overall.topic_shift_preservation_accuracy == 0.0
+    assert (
+        report.by_bucket[EvaluationBucket.multi_turn_coreference].coreference_rewrite_accuracy
+        == 1.0
+    )
