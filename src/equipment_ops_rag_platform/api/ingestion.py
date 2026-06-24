@@ -43,6 +43,7 @@ async def submit_ingestion_job(
     enqueued = await queue.enqueue_document(
         tenant_id=principal.tenant_id,
         filename=file.filename or "uploaded-document",
+        content=content,
         content_hash=hashlib.sha256(content).hexdigest(),
         content_size=len(content),
     )

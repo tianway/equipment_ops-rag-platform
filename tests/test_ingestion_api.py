@@ -25,6 +25,7 @@ class FakeIngestionQueue:
         *,
         tenant_id: str,
         filename: str,
+        content: bytes,
         content_hash: str,
         content_size: int,
     ) -> EnqueuedIngestionJob:
@@ -32,6 +33,7 @@ class FakeIngestionQueue:
             {
                 "tenant_id": tenant_id,
                 "filename": filename,
+                "content": content,
                 "content_hash": content_hash,
                 "content_size": content_size,
             }
@@ -68,6 +70,7 @@ def test_submit_ingestion_job_returns_accepted_status() -> None:
         "content_hash": hashlib.sha256(b"pdf-bytes").hexdigest(),
     }
     assert queue.enqueued[0]["tenant_id"] == "tenant-1"
+    assert queue.enqueued[0]["content"] == b"pdf-bytes"
     assert queue.enqueued[0]["content_size"] == len(b"pdf-bytes")
 
 
