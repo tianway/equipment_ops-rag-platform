@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from equipment_ops_rag_platform.evaluation import (
@@ -5,7 +7,10 @@ from equipment_ops_rag_platform.evaluation import (
     MetricBaseline,
     assert_no_metric_regressions,
     check_metric_regressions,
+    load_metric_baselines,
 )
+
+BASELINE_PATH = Path(__file__).parent / "fixtures" / "evaluation" / "public_manual_baseline.json"
 
 
 def test_check_metric_regressions_passes_within_tolerance() -> None:
@@ -54,3 +59,18 @@ def test_assert_no_metric_regressions_raises_actionable_error() -> None:
                 ),
             ),
         )
+
+
+def test_public_manual_baseline_file_is_enforced_by_ci_guard() -> None:
+    baselines = load_metric_baselines(BASELINE_PATH)
+
+    assert_no_metric_regressions(
+        EvaluationMetricSet(
+            retrieval_recall=1.0,
+            fault_code_accuracy=1.0,
+            citation_page_accuracy=1.0,
+            faithfulness_rate=1.0,
+            correctness_rate=1.0,
+        ),
+        baselines,
+    )

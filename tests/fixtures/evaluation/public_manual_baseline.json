@@ -1,0 +1,27 @@
+[
+  {
+    "metric_name": "retrieval_recall",
+    "baseline": 1.0,
+    "tolerance": 0.0
+  },
+  {
+    "metric_name": "fault_code_accuracy",
+    "baseline": 1.0,
+    "tolerance": 0.0
+  },
+  {
+    "metric_name": "citation_page_accuracy",
+    "baseline": 1.0,
+    "tolerance": 0.0
+  },
+  {
+    "metric_name": "faithfulness_rate",
+    "baseline": 1.0,
+    "tolerance": 0.0
+  },
+  {
+    "metric_name": "correctness_rate",
+    "baseline": 1.0,
+    "tolerance": 0.0
+  }
+]

@@ -1,4 +1,6 @@
+import json
 from collections.abc import Sequence
+from pathlib import Path
 
 from pydantic import BaseModel
 
@@ -44,6 +46,13 @@ def check_metric_regressions(
                 )
             )
     return MetricGuardResult(regressions=tuple(regressions))
+
+
+def load_metric_baselines(path: Path) -> tuple[MetricBaseline, ...]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, list):
+        raise ValueError("metric baseline file must contain a list")
+    return tuple(MetricBaseline.model_validate(item) for item in payload)
 
 
 def assert_no_metric_regressions(

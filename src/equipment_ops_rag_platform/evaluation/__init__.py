@@ -4,6 +4,7 @@ from equipment_ops_rag_platform.evaluation.ci_guard import (
     MetricRegression,
     assert_no_metric_regressions,
     check_metric_regressions,
+    load_metric_baselines,
 )
 from equipment_ops_rag_platform.evaluation.dataset import (
     EvaluationBucket,
@@ -46,4 +47,5 @@ __all__ = [
     "check_metric_regressions",
     "is_case_stale",
     "leakage_band_for_bm25_rank",
+    "load_metric_baselines",
 ]
