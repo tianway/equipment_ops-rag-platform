@@ -1,5 +1,6 @@
 import pytest
 
+from equipment_ops_rag_platform.conversation import QueryRewriteResult
 from equipment_ops_rag_platform.query import GroundedQueryService
 from equipment_ops_rag_platform.storage.milvus.store import MilvusRetrievedUnit, MilvusSearchHit
 
@@ -54,6 +55,25 @@ async def test_grounded_query_service_refuses_when_no_evidence_found() -> None:
     assert result.citations == ()
 
 
+@pytest.mark.anyio
+async def test_grounded_query_service_routes_rewritten_query() -> None:
+    unit = _fault_unit()
+    service = GroundedQueryService(
+        store=FakeStore(fault_units=(unit,)),
+        rewriter=FakeRewriter("F1 故障怎么处理？"),
+    )
+
+    result = await service.answer_query(
+        tenant_id="tenant-1",
+        user_id="user-1",
+        query="这个怎么处理？",
+        history=(),
+    )
+
+    assert result.refused is False
+    assert result.citations[0].unit_id == "siemens-v20-f1"
+
+
 class FakeStore:
     def __init__(
         self,
@@ -83,6 +103,19 @@ class FakeStore:
         limit: int,
     ) -> tuple[MilvusSearchHit, ...]:
         return self.search_hits
+
+
+class FakeRewriter:
+    def __init__(self, rewritten_query: str) -> None:
+        self.rewritten_query = rewritten_query
+
+    async def rewrite(self, *, query: str, history: tuple = ()) -> QueryRewriteResult:
+        return QueryRewriteResult(
+            original_query=query,
+            rewritten_query=self.rewritten_query,
+            used_llm=True,
+            reason="test",
+        )
 
 
 def _fault_unit() -> MilvusRetrievedUnit:

@@ -4,6 +4,7 @@ from fastapi import Depends
 from pydantic import BaseModel
 
 from equipment_ops_rag_platform.answering import REFUSAL_MESSAGE, assemble_direct_fault_code_answer
+from equipment_ops_rag_platform.conversation import ContextAwareQueryRewriter, ConversationTurn
 from equipment_ops_rag_platform.core.config import Settings, get_settings
 from equipment_ops_rag_platform.retrieval import DirectAnswerQueryRouter, QueryRoute
 from equipment_ops_rag_platform.storage.milvus import MilvusManualUnitStore
@@ -22,12 +23,26 @@ class QueryResult(BaseModel):
 
 
 class QueryService(Protocol):
-    async def answer_query(self, *, tenant_id: str, user_id: str, query: str) -> QueryResult:
+    async def answer_query(
+        self,
+        *,
+        tenant_id: str,
+        user_id: str,
+        query: str,
+        history: tuple[ConversationTurn, ...] = (),
+    ) -> QueryResult:
         """Answer a user query within a tenant scope."""
 
 
 class SafeRefusalQueryService:
-    async def answer_query(self, *, tenant_id: str, user_id: str, query: str) -> QueryResult:
+    async def answer_query(
+        self,
+        *,
+        tenant_id: str,
+        user_id: str,
+        query: str,
+        history: tuple[ConversationTurn, ...] = (),
+    ) -> QueryResult:
         return QueryResult(answer=REFUSAL_MESSAGE, refused=True)
 
 
@@ -37,19 +52,30 @@ class GroundedQueryService:
         *,
         store: MilvusManualUnitStore,
         router: DirectAnswerQueryRouter | None = None,
+        rewriter: ContextAwareQueryRewriter | None = None,
         retrieval_limit: int = 5,
     ) -> None:
         self._store = store
         self._router = router or DirectAnswerQueryRouter()
+        self._rewriter = rewriter or ContextAwareQueryRewriter()
         self._retrieval_limit = retrieval_limit
 
-    async def answer_query(self, *, tenant_id: str, user_id: str, query: str) -> QueryResult:
-        decision = self._router.route(query)
+    async def answer_query(
+        self,
+        *,
+        tenant_id: str,
+        user_id: str,
+        query: str,
+        history: tuple[ConversationTurn, ...] = (),
+    ) -> QueryResult:
+        rewrite = await self._rewriter.rewrite(query=query, history=history)
+        routed_query = rewrite.rewritten_query
+        decision = self._router.route(routed_query)
         if decision.route is QueryRoute.direct_faq and decision.direct_answer:
             return QueryResult(answer=decision.direct_answer, refused=False)
         if decision.route is QueryRoute.direct_fault_code and decision.fault_code:
             return self._answer_fault_code(tenant_id=tenant_id, code=decision.fault_code)
-        return self._answer_from_bm25(tenant_id=tenant_id, query=query)
+        return self._answer_from_bm25(tenant_id=tenant_id, query=routed_query)
 
     def _answer_fault_code(self, *, tenant_id: str, code: str) -> QueryResult:
         lookup = self._store.lookup_fault_code(tenant_id=tenant_id, code=code)

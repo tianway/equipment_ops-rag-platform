@@ -13,8 +13,22 @@ class FakeQueryService:
     def __init__(self) -> None:
         self.calls: list[dict[str, str]] = []
 
-    async def answer_query(self, *, tenant_id: str, user_id: str, query: str) -> QueryResult:
-        self.calls.append({"tenant_id": tenant_id, "user_id": user_id, "query": query})
+    async def answer_query(
+        self,
+        *,
+        tenant_id: str,
+        user_id: str,
+        query: str,
+        history: tuple = (),
+    ) -> QueryResult:
+        self.calls.append(
+            {
+                "tenant_id": tenant_id,
+                "user_id": user_id,
+                "query": query,
+                "history_size": str(len(history)),
+            }
+        )
         return QueryResult(
             answer="E05 表示过载。",
             refused=False,
@@ -41,8 +55,30 @@ def test_query_endpoint_returns_answer_with_citations() -> None:
         "citations": [{"unit_id": "fault-e05", "page_numbers": [15]}],
     }
     assert service.calls == [
-        {"tenant_id": "tenant-1", "user_id": "user-1", "query": "E05 是什么"}
+        {"tenant_id": "tenant-1", "user_id": "user-1", "query": "E05 是什么", "history_size": "0"}
     ]
+
+
+def test_query_endpoint_passes_optional_history() -> None:
+    app = create_app()
+    service = FakeQueryService()
+    app.dependency_overrides[get_query_service] = lambda: service
+    client = TestClient(app)
+
+    response = client.post(
+        "/query",
+        headers=_auth_headers(),
+        json={
+            "query": "这个怎么处理？",
+            "history": [
+                {"role": "user", "content": "E05 是什么？"},
+                {"role": "assistant", "content": "E05 表示过载。"},
+            ],
+        },
+    )
+
+    assert response.status_code == 200
+    assert service.calls[0]["history_size"] == "2"
 
 
 def test_query_endpoint_requires_authentication() -> None:
