@@ -3,6 +3,10 @@ from pathlib import Path
 
 import pytest
 
+from equipment_ops_rag_platform.evaluation.ci_guard import (
+    assert_no_metric_regressions,
+    load_metric_baselines,
+)
 from equipment_ops_rag_platform.evaluation.dataset import build_evaluation_dataset
 from equipment_ops_rag_platform.evaluation.metrics import (
     DomainEvaluationResult,
@@ -23,6 +27,7 @@ from equipment_ops_rag_platform.storage.milvus.store import (
 )
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "e2e" / "public_manual_fault_units.json"
+BASELINE_PATH = Path(__file__).parent / "fixtures" / "evaluation" / "public_manual_baseline.json"
 
 
 @pytest.mark.anyio
@@ -81,9 +86,7 @@ async def test_public_manual_fault_code_e2e_smoke() -> None:
         ],
     )
 
-    assert report.overall.retrieval_recall == 1.0
-    assert report.overall.fault_code_accuracy == 1.0
-    assert report.overall.citation_page_accuracy == 1.0
+    assert_no_metric_regressions(report.overall, load_metric_baselines(BASELINE_PATH))
 
 
 @pytest.mark.anyio

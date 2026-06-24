@@ -100,7 +100,7 @@
 - [x] 13.3 [Blocker] 直出未命中落完整管道兜底（service.py:90-93 现直接拒答）；改掉 test_public_manual_e2e_smoke.py 中把"E999→拒答"固化为期望的错误断言
 - [x] 13.4 接入 Langfuse：查询主链路调用 record_query_trace（含改写步）
 - [x] 13.5 接入对话历史：api/query 经 PostgresConversationStore 加载/落库 + 窗口/实体账本（现客户端透传 history、服务端不持久化）
-- [ ] 13.6 CI 护栏在岗：CI 跑真实评测产指标 → load_metric_baselines → assert_no_metric_regressions（替换 e2e 写死的 ==1.0）
+- [x] 13.6 CI 护栏在岗：CI 跑真实评测产指标 → load_metric_baselines → assert_no_metric_regressions（替换 e2e 写死的 ==1.0）
 - [ ] 13.7 RRF 融合策略可配置（RRF/加权可切，供评测对比）
 - [ ] 13.8 补数据级跨租户负例测试（B 取不到 A 的检索数据，非仅断言 filter 串）
 - [ ] 13.9 确认 vision 模型：qwen3.7-plus 若非多模态，vision_model_id 默认改百炼 VL 模型（config.py:53）
