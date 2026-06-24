@@ -77,6 +77,13 @@ def test_query_router_allows_numeric_code_when_fault_marker_is_present() -> None
     assert decision.fault_code == "21"
 
 
+def test_query_router_recognizes_alpha_dot_fault_codes() -> None:
+    decision = FaultCodeQueryRouter().route("E.OL1 故障怎么处理")
+
+    assert decision.route is QueryRoute.direct_fault_code
+    assert decision.fault_code == "E.OL1"
+
+
 def test_query_router_sends_multiple_codes_to_hybrid_retrieval() -> None:
     decision = FaultCodeQueryRouter().route("E01 和 E02 有什么区别")
 

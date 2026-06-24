@@ -1,0 +1,80 @@
+[
+  {
+    "unit_id": "boneng-am-e-ol1",
+    "tenant_id": "tenant-smoke",
+    "document_id": "boneng-am-cn",
+    "manual_id": "boneng-am",
+    "manual_version": "2026-public-smoke",
+    "unit_type": "fault_code",
+    "parent_unit_id": "boneng-am-fault-table",
+    "code": "E.OL1",
+    "text": "E.OL1 电机过载。可能原因包括负载过大或加减速时间过短；处理时应检查负载并调整加减速时间。",
+    "source_metadata": {
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "page_numbers": [15],
+      "language": "zh-CN",
+      "fault_code": {
+        "code": "E.OL1",
+        "symptom": "电机过载",
+        "cause": "负载过大或加减速时间过短。",
+        "resolution": "检查负载并调整加减速时间。"
+      }
+    },
+    "embedding_model_id": "BAAI/bge-m3",
+    "parser_version": "public-smoke"
+  },
+  {
+    "unit_id": "siemens-v20-f1",
+    "tenant_id": "tenant-smoke",
+    "document_id": "siemens-v20-cn",
+    "manual_id": "siemens-v20",
+    "manual_version": "2026-public-smoke",
+    "unit_type": "fault_code",
+    "parent_unit_id": "siemens-v20-fault-table",
+    "code": "F1",
+    "text": "F1 过电流。可能原因包括电机过载、接地故障或电缆异常；处理时应检查负载、电机和电缆。",
+    "source_metadata": {
+      "vendor": "Siemens",
+      "manual_title": "SINAMICS V20 变频器操作说明",
+      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+      "page_numbers": [393],
+      "language": "zh-CN",
+      "fault_code": {
+        "code": "F1",
+        "symptom": "过电流",
+        "cause": "电机过载、接地故障或电缆异常。",
+        "resolution": "检查负载、电机和电缆。"
+      }
+    },
+    "embedding_model_id": "BAAI/bge-m3",
+    "parser_version": "public-smoke"
+  },
+  {
+    "unit_id": "rockwell-powerflex-f005",
+    "tenant_id": "tenant-smoke",
+    "document_id": "rockwell-520-qs",
+    "manual_id": "rockwell-powerflex-520",
+    "manual_version": "2026-public-smoke",
+    "unit_type": "fault_code",
+    "parent_unit_id": "rockwell-520-fault-table",
+    "code": "F005",
+    "text": "F005 OverVoltage. The drive detected excessive DC bus voltage; extend deceleration time or check incoming power.",
+    "source_metadata": {
+      "vendor": "Rockwell Automation",
+      "manual_title": "PowerFlex 520-Series Adjustable Frequency AC Drive Quick Start",
+      "url": "https://literature.rockwellautomation.com/idc/groups/literature/documents/qs/520-qs001_-en-e.pdf",
+      "page_numbers": [30],
+      "language": "en",
+      "fault_code": {
+        "code": "F005",
+        "symptom": "OverVoltage",
+        "cause": "The drive detected excessive DC bus voltage.",
+        "resolution": "Extend deceleration time or check incoming power."
+      }
+    },
+    "embedding_model_id": "BAAI/bge-m3",
+    "parser_version": "public-smoke"
+  }
+]

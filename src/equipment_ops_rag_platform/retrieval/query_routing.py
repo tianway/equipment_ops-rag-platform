@@ -37,7 +37,7 @@ class QueryRouteDecision(BaseModel):
 
 class DirectAnswerQueryRouter:
     _code_pattern = re.compile(
-        r"(?<![A-Za-z0-9])(?:[A-Za-z]{1,4}[-_.]?\d{1,5}(?:\.\d{1,3})?|\d{1,5})(?![A-Za-z0-9])"
+        r"(?<![A-Za-z0-9])(?:[A-Za-z]{1,4}(?:[-_.]?[A-Za-z0-9]{1,5})+|\d{1,5})(?![A-Za-z0-9])"
     )
     _punctuation_pattern = re.compile(r"[\s,，。.?？!！:：;；'\"“”‘’（）()【】\[\]{}<>《》/\\|-]+")
     _fault_marker_pattern = re.compile(r"故障码|故障代码|报警码|报警代码|故障|报警|代码")
