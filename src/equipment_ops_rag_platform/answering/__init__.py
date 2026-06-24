@@ -15,6 +15,13 @@ from equipment_ops_rag_platform.answering.generation import (
     GeneratedAnswer,
     generate_grounded_answer,
 )
+from equipment_ops_rag_platform.answering.provenance import (
+    DirectFaultCodeAnswer,
+    ProvenanceValidationResult,
+    UnsupportedSegment,
+    assemble_direct_fault_code_answer,
+    validate_answer_provenance,
+)
 
 __all__ = [
     "REFUSAL_MESSAGE",
@@ -23,9 +30,14 @@ __all__ = [
     "AnswerabilityStatus",
     "AnswerSegment",
     "CitationValidationResult",
+    "DirectFaultCodeAnswer",
     "GeneratedAnswer",
     "InvalidCitation",
+    "ProvenanceValidationResult",
     "RecallThresholdGate",
+    "UnsupportedSegment",
+    "assemble_direct_fault_code_answer",
     "generate_grounded_answer",
+    "validate_answer_provenance",
     "validate_generated_answer_citations",
 ]
