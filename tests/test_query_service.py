@@ -89,6 +89,40 @@ async def test_grounded_query_service_falls_back_when_direct_fault_code_misses()
 
 
 @pytest.mark.anyio
+async def test_grounded_query_service_records_query_trace() -> None:
+    unit = _prose_unit()
+    recorder = FakeTraceRecorder()
+    service = GroundedQueryService(
+        store=FakeStore(search_hits=(MilvusSearchHit(unit=unit, score=0.8),)),
+        embedder=FakeEmbedder(),
+        reranker=FakeReranker(),
+        llm=FakeLLM(unit.unit_id, "按手册说明排除原因后复位。"),
+        trace_recorder=recorder,
+    )
+
+    await service.answer_query(
+        tenant_id="tenant-1",
+        user_id="user-1",
+        query="如何复位报警？",
+    )
+
+    trace = recorder.traces[0]
+    assert trace.tenant_id == "tenant-1"
+    assert trace.user_id == "user-1"
+    assert trace.rewrite is not None
+    assert trace.retrieval is not None
+    assert trace.retrieval.candidate_unit_ids == (unit.unit_id,)
+    assert trace.rerank is not None
+    assert trace.rerank.output_unit_ids == (unit.unit_id,)
+    assert trace.generation is not None
+    assert trace.generation.cited_unit_ids == (unit.unit_id,)
+    assert trace.provenance is not None
+    assert trace.provenance.supported_unit_ids == (unit.unit_id,)
+    assert trace.refusal is not None
+    assert trace.refusal.refused is False
+
+
+@pytest.mark.anyio
 async def test_grounded_query_service_routes_rewritten_query() -> None:
     unit = _fault_unit()
     service = GroundedQueryService(
@@ -229,6 +263,14 @@ class FakeLLM:
 
     async def judge_groundedness(self, claim: str, evidence: str) -> GroundednessJudgement:
         return GroundednessJudgement(supported=True)
+
+
+class FakeTraceRecorder:
+    def __init__(self) -> None:
+        self.traces = []
+
+    def record_query_trace(self, trace) -> None:
+        self.traces.append(trace)
 
 
 def _conversation_turn(role: str, content: str):

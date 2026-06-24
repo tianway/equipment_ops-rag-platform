@@ -69,7 +69,7 @@
 
 ## 9. 可观测（platform-observability）
 
-- [ ] 9.1 接入 Langfuse，记录查询端到端链路（检索/重排/生成/溯源/拒答）与模型成本
+- [x] 9.1 接入 Langfuse，记录查询端到端链路（检索/重排/生成/溯源/拒答）与模型成本
 - [x] 9.2 暴露 Prometheus 指标（请求量/延迟/错误率/队列深度），配 Grafana 看板
 
 ## 10. API 与薄前端
@@ -98,7 +98,7 @@
 - [x] 13.1 [Blocker] 入库管道编排：`ingest_document` 串起 解析→升级路由→表处理(跨页/网兜)→切块→diff→parse_cache→写 Milvus，消费 payload.tenant_id；含参数表查表单元展开、解析路径/升级原因落库(ingestion_jobs.result)；补真实端到端入库测试（现 queue.py:95 ingest_document 为空壳桩）
 - [x] 13.2 [Blocker] 查询管道编排：service.py 非直出路改为 双路召回→RRF→bge-rerank→small→big→召回门槛→生成(JSON+引用)→引用校验→后验定轨（现仅单路 BM25 取 top-1、绕过 answering/retrieval 全部模块）
 - [x] 13.3 [Blocker] 直出未命中落完整管道兜底（service.py:90-93 现直接拒答）；改掉 test_public_manual_e2e_smoke.py 中把"E999→拒答"固化为期望的错误断言
-- [ ] 13.4 接入 Langfuse：查询主链路调用 record_query_trace（含改写步）
+- [x] 13.4 接入 Langfuse：查询主链路调用 record_query_trace（含改写步）
 - [ ] 13.5 接入对话历史：api/query 经 PostgresConversationStore 加载/落库 + 窗口/实体账本（现客户端透传 history、服务端不持久化）
 - [ ] 13.6 CI 护栏在岗：CI 跑真实评测产指标 → load_metric_baselines → assert_no_metric_regressions（替换 e2e 写死的 ==1.0）
 - [ ] 13.7 RRF 融合策略可配置（RRF/加权可切，供评测对比）

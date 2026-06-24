@@ -1,4 +1,5 @@
 from typing import Annotated, Protocol
+from uuid import uuid4
 
 from fastapi import Depends
 from pydantic import BaseModel
@@ -23,6 +24,15 @@ from equipment_ops_rag_platform.model_serving import (
     create_reranker,
 )
 from equipment_ops_rag_platform.model_serving.ports import ChatLLM, Embedder, Reranker
+from equipment_ops_rag_platform.observability import (
+    GenerationTrace,
+    ProvenanceTrace,
+    QueryTrace,
+    RefusalTrace,
+    RerankTrace,
+    RetrievalTrace,
+    RewriteTrace,
+)
 from equipment_ops_rag_platform.retrieval import (
     DirectAnswerQueryRouter,
     QueryRoute,
@@ -59,6 +69,11 @@ class QueryService(Protocol):
         """Answer a user query within a tenant scope."""
 
 
+class QueryTraceRecorder(Protocol):
+    def record_query_trace(self, trace: QueryTrace) -> None:
+        """Record a query trace for observability."""
+
+
 class SafeRefusalQueryService:
     async def answer_query(
         self,
@@ -80,6 +95,7 @@ class GroundedQueryService:
         reranker: Reranker | None = None,
         llm: ChatLLM | None = None,
         answerability_gate: RecallThresholdGate | None = None,
+        trace_recorder: QueryTraceRecorder | None = None,
         router: DirectAnswerQueryRouter | None = None,
         rewriter: ContextAwareQueryRewriter | None = None,
         safety_firewall: ConversationSafetyFirewall | None = None,
@@ -92,6 +108,7 @@ class GroundedQueryService:
         self._reranker = reranker
         self._llm = llm
         self._answerability_gate = answerability_gate or RecallThresholdGate()
+        self._trace_recorder = trace_recorder
         self._router = router or DirectAnswerQueryRouter()
         self._rewriter = rewriter or ContextAwareQueryRewriter()
         self._safety_firewall = safety_firewall or ConversationSafetyFirewall()
@@ -111,22 +128,47 @@ class GroundedQueryService:
             query=query,
             history=self._safety_firewall.rewrite_history(history),
         )
+        trace = QueryTrace(
+            trace_id=str(uuid4()),
+            tenant_id=tenant_id,
+            user_id=user_id,
+            query=query,
+            rewrite=RewriteTrace(
+                original_query=rewrite.original_query,
+                rewritten_query=rewrite.rewritten_query,
+                used_llm=rewrite.used_llm,
+                reason=rewrite.reason,
+            ),
+        )
         generation_input = self._safety_firewall.generation_input(rewrite.rewritten_query)
         self._safety_firewall.assert_generation_history_empty(generation_input)
         decision = self._router.route(generation_input.query)
         if decision.route is QueryRoute.direct_faq and decision.direct_answer:
-            return QueryResult(answer=decision.direct_answer, refused=False)
+            result = QueryResult(answer=decision.direct_answer, refused=False)
+            trace.refusal = RefusalTrace(refused=False, reason="direct_faq")
+            self._record_trace(trace)
+            return result
         if decision.route is QueryRoute.direct_fault_code and decision.fault_code:
             direct_answer = self._answer_fault_code(
                 tenant_id=tenant_id,
                 code=decision.fault_code,
             )
             if direct_answer is not None:
+                trace.provenance = ProvenanceTrace(
+                    supported_unit_ids=tuple(
+                        citation.unit_id for citation in direct_answer.citations
+                    )
+                )
+                trace.refusal = RefusalTrace(refused=False, reason="direct_fault_code")
+                self._record_trace(trace)
                 return direct_answer
-        return await self._answer_from_full_pipeline(
+        result = await self._answer_from_full_pipeline(
             tenant_id=tenant_id,
             query=generation_input.query,
+            trace=trace,
         )
+        self._record_trace(trace)
+        return result
 
     def _answer_fault_code(self, *, tenant_id: str, code: str) -> QueryResult | None:
         lookup = self._store.lookup_fault_code(tenant_id=tenant_id, code=code)
@@ -140,8 +182,15 @@ class GroundedQueryService:
             citations=_citations_for_units(answer.source_units),
         )
 
-    async def _answer_from_full_pipeline(self, *, tenant_id: str, query: str) -> QueryResult:
+    async def _answer_from_full_pipeline(
+        self,
+        *,
+        tenant_id: str,
+        query: str,
+        trace: QueryTrace,
+    ) -> QueryResult:
         if self._embedder is None or self._reranker is None or self._llm is None:
+            trace.refusal = RefusalTrace(refused=True, reason="missing_pipeline_dependency")
             return QueryResult(answer=REFUSAL_MESSAGE, refused=True)
 
         embedding = await self._embedder.embed_texts([query])
@@ -162,11 +211,22 @@ class GroundedQueryService:
             ),
             top_k=self._fused_limit,
         )
+        trace.retrieval = RetrievalTrace(
+            query=query,
+            candidate_unit_ids=tuple(
+                hit.unit.unit_id for hit in (*dense_hits, *bm25_hits)
+            ),
+            fused_unit_ids=tuple(hit.unit.unit_id for hit in fused),
+        )
         reranked = await rerank_fused_hits(
             query,
             fused,
             self._reranker,
             top_k=self._retrieval_limit,
+        )
+        trace.rerank = RerankTrace(
+            input_unit_ids=tuple(hit.unit.unit_id for hit in fused),
+            output_unit_ids=tuple(hit.unit.unit_id for hit in reranked),
         )
         parent_units = self._store.get_units_by_ids(
             tenant_id=tenant_id,
@@ -182,6 +242,7 @@ class GroundedQueryService:
         )
         answerability = self._answerability_gate.evaluate(contexts)
         if not answerability.answerable:
+            trace.refusal = RefusalTrace(refused=True, reason=answerability.reason.value)
             return QueryResult(
                 answer=answerability.refusal_message or REFUSAL_MESSAGE,
                 refused=True,
@@ -194,6 +255,7 @@ class GroundedQueryService:
         )
         citation_validation = validate_generated_answer_citations(generated, contexts)
         if citation_validation.sanitized_answer is None:
+            trace.refusal = RefusalTrace(refused=True, reason="invalid_citations")
             return QueryResult(answer=REFUSAL_MESSAGE, refused=True)
 
         provenance = await validate_answer_provenance(
@@ -202,16 +264,31 @@ class GroundedQueryService:
             self._llm,
         )
         if provenance.supported_answer is None:
+            trace.provenance = ProvenanceTrace(
+                unsupported_unit_ids=tuple(
+                    chunk_id
+                    for segment in citation_validation.sanitized_answer.segments
+                    for chunk_id in segment.citations
+                )
+            )
+            trace.refusal = RefusalTrace(refused=True, reason="unsupported_provenance")
             return QueryResult(
                 answer=provenance.refusal_message or REFUSAL_MESSAGE,
                 refused=True,
             )
+        supported_ids = tuple(
+            chunk_id
+            for segment in provenance.supported_answer.segments
+            for chunk_id in segment.citations
+        )
+        trace.generation = GenerationTrace(
+            model_id=_model_id(self._llm),
+            cited_unit_ids=supported_ids,
+        )
+        trace.provenance = ProvenanceTrace(supported_unit_ids=supported_ids)
+        trace.refusal = RefusalTrace(refused=False)
         cited_units = _units_for_citations(
-            tuple(
-                chunk_id
-                for segment in provenance.supported_answer.segments
-                for chunk_id in segment.citations
-            ),
+            supported_ids,
             tuple(hit.unit for hit in reranked),
         )
         return QueryResult(
@@ -219,6 +296,10 @@ class GroundedQueryService:
             refused=False,
             citations=_citations_for_units(cited_units),
         )
+
+    def _record_trace(self, trace: QueryTrace) -> None:
+        if self._trace_recorder is not None:
+            self._trace_recorder.record_query_trace(trace)
 
 
 def get_query_service(settings: Annotated[Settings, Depends(get_settings)]) -> QueryService:
@@ -264,3 +345,7 @@ def _units_for_citations(
         for unit_id in dict.fromkeys(cited_unit_ids)
         if unit_id in units_by_id
     )
+
+
+def _model_id(llm: ChatLLM) -> str:
+    return str(getattr(llm, "model_id", getattr(llm, "_model_id", "unknown")))
