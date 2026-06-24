@@ -1,4 +1,8 @@
-from equipment_ops_rag_platform.core.config import ModelProvider, Settings
+from equipment_ops_rag_platform.core.config import (
+    ModelProvider,
+    RetrievalFusionStrategy,
+    Settings,
+)
 
 
 def test_default_model_providers_match_bootstrap_plan() -> None:
@@ -15,3 +19,9 @@ def test_default_bailian_models_use_current_plus_model() -> None:
 
     assert settings.chat_model_id == "qwen3.7-plus"
     assert settings.vision_model_id == "qwen3.7-plus"
+
+
+def test_default_retrieval_fusion_strategy_is_rrf() -> None:
+    settings = Settings()
+
+    assert settings.retrieval_fusion_strategy is RetrievalFusionStrategy.rrf

@@ -17,6 +17,11 @@ class ModelProvider(StrEnum):
     disabled = "disabled"
 
 
+class RetrievalFusionStrategy(StrEnum):
+    rrf = "rrf"
+    weighted = "weighted"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -52,6 +57,7 @@ class Settings(BaseSettings):
     reranker_model_id: str = Field(default="BAAI/bge-reranker-v2-m3")
     chat_model_id: str = Field(default="qwen3.7-plus")
     vision_model_id: str = Field(default="qwen3.7-plus")
+    retrieval_fusion_strategy: RetrievalFusionStrategy = RetrievalFusionStrategy.rrf
 
 
 @lru_cache

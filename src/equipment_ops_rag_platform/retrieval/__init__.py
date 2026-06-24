@@ -16,9 +16,12 @@ from equipment_ops_rag_platform.retrieval.reranking import (
 )
 from equipment_ops_rag_platform.retrieval.rrf import (
     FusedRecallHit,
+    FusionStrategy,
     RecallChannel,
     RecallHit,
+    fuse_recall_hits,
     reciprocal_rank_fusion,
+    weighted_score_fusion,
 )
 
 __all__ = [
@@ -27,6 +30,7 @@ __all__ = [
     "FAQEntry",
     "FaultCodeQueryRouter",
     "FusedRecallHit",
+    "FusionStrategy",
     "QueryRoute",
     "QueryRouteDecision",
     "QueryRouteReason",
@@ -34,6 +38,8 @@ __all__ = [
     "RecallHit",
     "RerankedRecallHit",
     "expand_small_to_big",
+    "fuse_recall_hits",
     "reciprocal_rank_fusion",
     "rerank_fused_hits",
+    "weighted_score_fusion",
 ]

@@ -1,7 +1,10 @@
 from equipment_ops_rag_platform.retrieval import (
+    FusionStrategy,
     RecallChannel,
     RecallHit,
+    fuse_recall_hits,
     reciprocal_rank_fusion,
+    weighted_score_fusion,
 )
 from equipment_ops_rag_platform.storage.milvus.store import MilvusRetrievedUnit
 
@@ -37,6 +40,28 @@ def test_reciprocal_rank_fusion_applies_top_k_after_sorting() -> None:
     )
 
     assert [hit.unit.unit_id for hit in fused] == ["a"]
+
+
+def test_weighted_score_fusion_can_be_selected_for_evaluation_comparison() -> None:
+    dense_hits = [
+        RecallHit(unit=_unit("dense-high"), score=0.9, rank=1, channel=RecallChannel.dense),
+    ]
+    bm25_hits = [
+        RecallHit(unit=_unit("bm25-high"), score=10.0, rank=1, channel=RecallChannel.bm25),
+    ]
+
+    weighted = weighted_score_fusion(
+        (dense_hits, bm25_hits),
+        channel_weights={RecallChannel.dense: 1.0, RecallChannel.bm25: 0.01},
+    )
+    selected = fuse_recall_hits(
+        (dense_hits, bm25_hits),
+        strategy=FusionStrategy.weighted,
+        channel_weights={RecallChannel.dense: 1.0, RecallChannel.bm25: 0.01},
+    )
+
+    assert [hit.unit.unit_id for hit in weighted] == ["dense-high", "bm25-high"]
+    assert [hit.unit.unit_id for hit in selected] == ["dense-high", "bm25-high"]
 
 
 def _unit(unit_id: str) -> MilvusRetrievedUnit:

@@ -17,7 +17,11 @@ from equipment_ops_rag_platform.conversation import (
     ConversationSafetyFirewall,
     ConversationTurn,
 )
-from equipment_ops_rag_platform.core.config import Settings, get_settings
+from equipment_ops_rag_platform.core.config import (
+    RetrievalFusionStrategy,
+    Settings,
+    get_settings,
+)
 from equipment_ops_rag_platform.model_serving import (
     create_chat_llm,
     create_embedder,
@@ -35,11 +39,12 @@ from equipment_ops_rag_platform.observability import (
 )
 from equipment_ops_rag_platform.retrieval import (
     DirectAnswerQueryRouter,
+    FusionStrategy,
     QueryRoute,
     RecallChannel,
     RecallHit,
     expand_small_to_big,
-    reciprocal_rank_fusion,
+    fuse_recall_hits,
     rerank_fused_hits,
 )
 from equipment_ops_rag_platform.storage.milvus import MilvusManualUnitStore
@@ -99,6 +104,7 @@ class GroundedQueryService:
         router: DirectAnswerQueryRouter | None = None,
         rewriter: ContextAwareQueryRewriter | None = None,
         safety_firewall: ConversationSafetyFirewall | None = None,
+        fusion_strategy: RetrievalFusionStrategy | FusionStrategy = RetrievalFusionStrategy.rrf,
         recall_limit: int = 20,
         fused_limit: int = 20,
         retrieval_limit: int = 5,
@@ -112,6 +118,7 @@ class GroundedQueryService:
         self._router = router or DirectAnswerQueryRouter()
         self._rewriter = rewriter or ContextAwareQueryRewriter()
         self._safety_firewall = safety_firewall or ConversationSafetyFirewall()
+        self._fusion_strategy = FusionStrategy(fusion_strategy.value)
         self._recall_limit = recall_limit
         self._fused_limit = fused_limit
         self._retrieval_limit = retrieval_limit
@@ -204,11 +211,12 @@ class GroundedQueryService:
             query_text=query,
             limit=self._recall_limit,
         )
-        fused = reciprocal_rank_fusion(
+        fused = fuse_recall_hits(
             (
                 _recall_hits(dense_hits, RecallChannel.dense),
                 _recall_hits(bm25_hits, RecallChannel.bm25),
             ),
+            strategy=self._fusion_strategy,
             top_k=self._fused_limit,
         )
         trace.retrieval = RetrievalTrace(
@@ -308,6 +316,7 @@ def get_query_service(settings: Annotated[Settings, Depends(get_settings)]) -> Q
         embedder=create_embedder(settings),
         reranker=create_reranker(settings),
         llm=create_chat_llm(settings),
+        fusion_strategy=settings.retrieval_fusion_strategy,
     )
 
 
