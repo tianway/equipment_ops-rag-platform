@@ -128,4 +128,10 @@ OpenSpec 校验：
 openspec validate bootstrap-rag-platform --strict
 ```
 
+部署用 `requirements.txt` 由 `uv.lock` 导出，更新依赖后使用同一命令刷新：
+
+```bash
+uv export --no-emit-project --no-hashes --no-dev --format requirements-txt -o requirements.txt
+```
+
 公开手册 smoke 会构建评测指标并通过 `tests/fixtures/evaluation/public_manual_baseline.json` 执行 baseline 回归护栏。评测相关能力集中在 `src/equipment_ops_rag_platform/evaluation/`。
