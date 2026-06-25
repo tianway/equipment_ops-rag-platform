@@ -20,7 +20,8 @@ from equipment_ops_rag_platform.domain import (
 from equipment_ops_rag_platform.ingestion.chunking import chunk_prose_section
 from equipment_ops_rag_platform.ingestion.diffing import DiffAction, UnitDiffPlan, diff_units
 from equipment_ops_rag_platform.ingestion.parse_cache import (
-    InMemoryParseCache,
+    CachedVisionParser,
+    FileSystemParseCache,
     ParseCacheBackend,
     ParseCacheKey,
 )
@@ -159,6 +160,14 @@ class UnitHistoryProvider(Protocol):
         """Return current-version units for idempotent diffing."""
 
 
+class MilvusCurrentUnitHistoryProvider:
+    def __init__(self, store: MilvusManualUnitStore) -> None:
+        self._store = store
+
+    def previous_units(self, *, tenant_id: str, manual_id: str) -> tuple[RetrievalUnit, ...]:
+        return self._store.list_current_units(tenant_id=tenant_id, manual_id=manual_id)
+
+
 class IngestionPipeline:
     def __init__(
         self,
@@ -290,19 +299,23 @@ def _pipeline_from_context(ctx: Mapping[str, object]) -> IngestionPipeline:
     settings = ctx.get("settings")
     if not isinstance(settings, Settings):
         settings = get_settings()
-    parse_router = ParseRouter(vision_available=_vision_available(settings, ctx))
+    parse_cache = _parse_cache_from_context(ctx, settings)
+    store = MilvusManualUnitStore(uri=settings.milvus_uri)
+    vision_parser = _optional_vision_parser(settings, ctx, parse_cache=parse_cache)
+    parse_router = ParseRouter(vision_available=vision_parser is not None)
 
     from equipment_ops_rag_platform.ingestion.pdf_parsing import PdfDocumentParser
 
     return IngestionPipeline(
         parser=PdfDocumentParser(
-            vision_parser=_optional_vision_parser(settings, ctx),
+            vision_parser=vision_parser,
             parse_router=parse_router,
         ),
         parse_router=parse_router,
-        parse_cache=InMemoryParseCache(),
+        parse_cache=parse_cache,
         embedder=create_embedder(settings),
-        store=MilvusManualUnitStore(uri=settings.milvus_uri),
+        store=store,
+        history_provider=MilvusCurrentUnitHistoryProvider(store),
         parser_version="pdf-layered-v1",
     )
 
@@ -316,13 +329,35 @@ def _vision_available(settings: Settings, ctx: Mapping[str, object]) -> bool:
 def _optional_vision_parser(
     settings: Settings,
     ctx: Mapping[str, object],
+    *,
+    parse_cache: ParseCacheBackend,
 ) -> VisionParser | None:
     vision_parser = ctx.get("vision_parser")
     if isinstance(vision_parser, VisionParser):
-        return vision_parser
+        return CachedVisionParser(
+            vision_parser,
+            parse_cache,
+            parser_version="pdf-layered-v1",
+            model_version=settings.vision_model_id,
+        )
     if not _vision_available(settings, ctx):
         return None
-    return create_vision_parser(settings)
+    return CachedVisionParser(
+        create_vision_parser(settings),
+        parse_cache,
+        parser_version="pdf-layered-v1",
+        model_version=settings.vision_model_id,
+    )
+
+
+def _parse_cache_from_context(
+    ctx: Mapping[str, object],
+    settings: Settings,
+) -> ParseCacheBackend:
+    parse_cache = ctx.get("parse_cache")
+    if hasattr(parse_cache, "get_visual_page") and hasattr(parse_cache, "put_visual_page"):
+        return parse_cache  # type: ignore[return-value]
+    return FileSystemParseCache(settings.parse_cache_dir)
 
 
 def _build_retrieval_units(

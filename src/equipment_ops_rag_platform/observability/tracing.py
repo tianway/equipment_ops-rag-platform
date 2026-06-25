@@ -3,6 +3,8 @@ from typing import Protocol
 
 from pydantic import BaseModel, Field
 
+from equipment_ops_rag_platform.core.config import Settings
+
 
 class ModelCost(BaseModel):
     model_id: str
@@ -69,6 +71,10 @@ class LangfuseTraceRecorder:
         self._client = client
 
     def record_query_trace(self, trace: QueryTrace) -> None:
+        if not hasattr(self._client, "trace"):
+            self._record_sdk_v4_trace(trace)
+            return
+
         langfuse_trace = self._client.trace(
             id=trace.trace_id,
             name="equipment_ops_rag_query",
@@ -112,6 +118,81 @@ class LangfuseTraceRecorder:
             return
         self._record_event(langfuse_trace, "model_cost", _ModelCostEvent(metadata=metadata))
 
+    def _record_sdk_v4_trace(self, trace: QueryTrace) -> None:
+        root_metadata = {
+            "tenant_id": trace.tenant_id,
+            "user_id": trace.user_id,
+            "query": trace.query,
+            **trace.metadata,
+        }
+        self._record_sdk_v4_event(trace.trace_id, "query", root_metadata)
+        self._record_sdk_v4_event(trace.trace_id, "rewrite", _payload(trace.rewrite))
+        self._record_sdk_v4_event(trace.trace_id, "retrieval", _payload(trace.retrieval))
+        self._record_sdk_v4_event(trace.trace_id, "rerank", _payload(trace.rerank))
+        self._record_sdk_v4_event(trace.trace_id, "generation", _payload(trace.generation))
+        self._record_sdk_v4_event(trace.trace_id, "provenance", _payload(trace.provenance))
+        self._record_sdk_v4_event(trace.trace_id, "refusal", _payload(trace.refusal))
+        for cost in trace.model_costs:
+            self._record_sdk_v4_generation(trace.trace_id, cost)
+
+    def _record_sdk_v4_event(
+        self,
+        trace_id: str,
+        name: str,
+        metadata: Mapping[str, object] | None,
+    ) -> None:
+        if not metadata or not hasattr(self._client, "create_event"):
+            return
+        self._client.create_event(
+            trace_context={"trace_id": trace_id},
+            name=name,
+            metadata=dict(metadata),
+        )
+
+    def _record_sdk_v4_generation(self, trace_id: str, cost: ModelCost) -> None:
+        if not hasattr(self._client, "start_observation"):
+            self._record_sdk_v4_event(trace_id, "model_cost", cost.model_dump(mode="json"))
+            return
+        self._client.start_observation(
+            trace_context={"trace_id": trace_id},
+            name="model_cost",
+            as_type="generation",
+            model=cost.model_id,
+            usage_details={
+                "input": cost.prompt_tokens,
+                "output": cost.completion_tokens,
+            },
+            cost_details={"total": cost.cost_usd},
+            metadata=cost.model_dump(mode="json"),
+        )
+
 
 class _ModelCostEvent(BaseModel):
     metadata: Mapping[str, object]
+
+
+def create_langfuse_trace_recorder(settings: Settings) -> LangfuseTraceRecorder | None:
+    if not settings.langfuse_enabled:
+        return None
+    if not settings.langfuse_public_key or not settings.langfuse_secret_key:
+        raise ValueError(
+            "Langfuse tracing requires EQUIPMENT_OPS_LANGFUSE_PUBLIC_KEY and "
+            "EQUIPMENT_OPS_LANGFUSE_SECRET_KEY"
+        )
+
+    from langfuse import Langfuse
+
+    return LangfuseTraceRecorder(
+        Langfuse(
+            public_key=settings.langfuse_public_key,
+            secret_key=settings.langfuse_secret_key,
+            host=settings.langfuse_host,
+            environment=settings.environment.value,
+        )
+    )
+
+
+def _payload(payload: BaseModel | None) -> Mapping[str, object] | None:
+    if payload is None:
+        return None
+    return payload.model_dump(mode="json")

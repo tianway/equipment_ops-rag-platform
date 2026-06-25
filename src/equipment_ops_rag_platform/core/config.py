@@ -1,5 +1,6 @@
 from enum import StrEnum
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -58,6 +59,13 @@ class Settings(BaseSettings):
     chat_model_id: str = Field(default="qwen3.7-plus")
     vision_model_id: str = Field(default="qwen-vl-ocr")
     retrieval_fusion_strategy: RetrievalFusionStrategy = RetrievalFusionStrategy.rrf
+
+    langfuse_enabled: bool = False
+    langfuse_public_key: str | None = None
+    langfuse_secret_key: str | None = None
+    langfuse_host: str = "https://cloud.langfuse.com"
+
+    parse_cache_dir: Path = Path(".cache/equipment-ops-rag-platform/parse-cache")
 
 
 @lru_cache

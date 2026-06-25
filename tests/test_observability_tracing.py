@@ -68,6 +68,28 @@ def test_langfuse_trace_recorder_records_rag_stages_and_costs() -> None:
     }
 
 
+def test_langfuse_trace_recorder_records_sdk_v4_events() -> None:
+    client = FakeLangfuseSdkV4Client()
+    recorder = LangfuseTraceRecorder(client)
+
+    recorder.record_query_trace(
+        QueryTrace(
+            trace_id="trace-2",
+            tenant_id="tenant-1",
+            user_id="user-1",
+            query="E05 怎么处理",
+            retrieval=RetrievalTrace(query="E05 怎么处理", fused_unit_ids=("unit-1",)),
+            model_costs=(ModelCost(model_id="qwen", prompt_tokens=2, completion_tokens=1),),
+        )
+    )
+
+    assert [event["name"] for event in client.events] == ["query", "retrieval"]
+    assert client.events[0]["trace_context"] == {"trace_id": "trace-2"}
+    assert client.events[0]["metadata"]["tenant_id"] == "tenant-1"
+    assert client.observations[0]["as_type"] == "generation"
+    assert client.observations[0]["model"] == "qwen"
+
+
 class FakeLangfuseClient:
     def __init__(self) -> None:
         self.traces: list[dict[str, object]] = []
@@ -88,3 +110,15 @@ class FakeLangfuseTrace:
 
     def generation(self, **kwargs: object) -> None:
         self.generations.append(kwargs)
+
+
+class FakeLangfuseSdkV4Client:
+    def __init__(self) -> None:
+        self.events: list[dict[str, object]] = []
+        self.observations: list[dict[str, object]] = []
+
+    def create_event(self, **kwargs: object) -> None:
+        self.events.append(kwargs)
+
+    def start_observation(self, **kwargs: object) -> None:
+        self.observations.append(kwargs)

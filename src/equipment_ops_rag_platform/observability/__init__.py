@@ -8,6 +8,7 @@ from equipment_ops_rag_platform.observability.tracing import (
     RerankTrace,
     RetrievalTrace,
     RewriteTrace,
+    create_langfuse_trace_recorder,
 )
 
 __all__ = [
@@ -20,4 +21,5 @@ __all__ = [
     "RerankTrace",
     "RetrievalTrace",
     "RewriteTrace",
+    "create_langfuse_trace_recorder",
 ]

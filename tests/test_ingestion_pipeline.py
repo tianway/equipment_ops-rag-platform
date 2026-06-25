@@ -1,6 +1,12 @@
 import pytest
 
-from equipment_ops_rag_platform.ingestion.parse_cache import InMemoryParseCache, ParseCacheKey
+from equipment_ops_rag_platform.core.config import ModelProvider, Settings
+from equipment_ops_rag_platform.ingestion import queue as ingestion_queue_module
+from equipment_ops_rag_platform.ingestion.parse_cache import (
+    FileSystemParseCache,
+    InMemoryParseCache,
+    ParseCacheKey,
+)
 from equipment_ops_rag_platform.ingestion.parsing import (
     PageStructureSignals,
     ParseProductQuality,
@@ -59,6 +65,27 @@ async def test_ingest_document_runs_full_pipeline_and_writes_tenant_units() -> N
     assert cached.text == "视觉解析页"
 
 
+def test_pipeline_from_context_uses_persistent_cache_and_history_provider(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path,
+) -> None:
+    monkeypatch.setattr(ingestion_queue_module, "MilvusManualUnitStore", FakeUnitStoreFactory)
+    monkeypatch.setattr(ingestion_queue_module, "create_embedder", lambda settings: FakeEmbedder())
+
+    pipeline = ingestion_queue_module._pipeline_from_context(
+        {
+            "settings": Settings(
+                vision_provider=ModelProvider.disabled,
+                parse_cache_dir=tmp_path,
+            )
+        }
+    )
+
+    assert isinstance(pipeline._parse_cache, FileSystemParseCache)
+    assert pipeline._history_provider is not None
+    assert isinstance(pipeline._store, FakeUnitStoreFactory)
+
+
 class FakeParser:
     async def parse(self, payload):
         return IngestionParsedDocument(
@@ -108,3 +135,11 @@ class FakeUnitStore:
         self.units = tuple(units)
         self.vectors = tuple(tuple(vector) for vector in dense_vectors)
         return len(self.units)
+
+
+class FakeUnitStoreFactory(FakeUnitStore):
+    def __init__(self, **kwargs) -> None:
+        super().__init__()
+
+    def list_current_units(self, *, tenant_id: str, manual_id: str):
+        return ()

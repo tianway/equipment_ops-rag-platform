@@ -36,6 +36,7 @@ from equipment_ops_rag_platform.observability import (
     RerankTrace,
     RetrievalTrace,
     RewriteTrace,
+    create_langfuse_trace_recorder,
 )
 from equipment_ops_rag_platform.retrieval import (
     DirectAnswerQueryRouter,
@@ -316,6 +317,7 @@ def get_query_service(settings: Annotated[Settings, Depends(get_settings)]) -> Q
         embedder=create_embedder(settings),
         reranker=create_reranker(settings),
         llm=create_chat_llm(settings),
+        trace_recorder=create_langfuse_trace_recorder(settings),
         fusion_strategy=settings.retrieval_fusion_strategy,
     )
 

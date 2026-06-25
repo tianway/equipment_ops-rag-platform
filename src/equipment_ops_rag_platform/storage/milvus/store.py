@@ -3,7 +3,14 @@ from collections.abc import Sequence
 from pydantic import BaseModel, Field
 from pymilvus import DataType, Function, FunctionType, MilvusClient
 
-from equipment_ops_rag_platform.domain import RetrievalUnit
+from equipment_ops_rag_platform.domain import (
+    FaultCodeFields,
+    ParameterFields,
+    RetrievalUnit,
+    SourceMetadata,
+    UnitType,
+    VersionTriple,
+)
 from equipment_ops_rag_platform.storage.milvus.schema import (
     BGE_M3_DENSE_DIMENSION,
     MANUAL_UNITS_COLLECTION,
@@ -256,6 +263,33 @@ class MilvusManualUnitStore:
         )
         return tuple(MilvusRetrievedUnit.model_validate(entity) for entity in result)
 
+    def list_current_units(
+        self,
+        *,
+        tenant_id: str,
+        manual_id: str,
+        current_manual_version: str | None = None,
+        limit: int = 10000,
+    ) -> tuple[RetrievalUnit, ...]:
+        result = self._client.query(
+            collection_name=self._collection_name,
+            filter=_and_filter(
+                _eq_filter("tenant_id", tenant_id),
+                _eq_filter("manual_id", manual_id),
+                _eq_filter("superseded", False),
+                (
+                    _eq_filter("manual_version", current_manual_version)
+                    if current_manual_version is not None
+                    else None
+                ),
+            ),
+            output_fields=_OUTPUT_FIELDS,
+            limit=limit,
+        )
+        return tuple(
+            _retrieved_unit_to_domain(MilvusRetrievedUnit.model_validate(entity))
+            for entity in result
+        )
 
     def _search(
         self,
@@ -315,6 +349,69 @@ def _source_metadata(unit: RetrievalUnit) -> dict[str, object]:
     if unit.parameter is not None:
         metadata["parameter"] = unit.parameter.model_dump(mode="json")
     return metadata
+
+
+def _retrieved_unit_to_domain(unit: MilvusRetrievedUnit) -> RetrievalUnit:
+    source_payload = dict(unit.source_metadata)
+    metadata = source_payload.pop("unit_metadata", {})
+    fault_code_payload = source_payload.pop("fault_code", None)
+    parameter_payload = source_payload.pop("parameter", None)
+    source = SourceMetadata(
+        document_id=str(source_payload.get("document_id") or unit.document_id),
+        source_filename=str(source_payload.get("source_filename") or "unknown"),
+        page_numbers=_tuple_ints(source_payload.get("page_numbers", ())),
+        section_path=tuple(
+            value
+            for value in source_payload.get("section_path", ())
+            if isinstance(value, str)
+        ),
+        table_id=_optional_str(source_payload.get("table_id")),
+        row_id=_optional_str(source_payload.get("row_id")),
+        char_start=_optional_int(source_payload.get("char_start")),
+        char_end=_optional_int(source_payload.get("char_end")),
+    )
+    fault_code = (
+        FaultCodeFields.model_validate(fault_code_payload)
+        if isinstance(fault_code_payload, dict)
+        else None
+    )
+    parameter = (
+        ParameterFields.model_validate(parameter_payload)
+        if isinstance(parameter_payload, dict)
+        else None
+    )
+    return RetrievalUnit(
+        unit_id=unit.unit_id,
+        tenant_id=unit.tenant_id,
+        manual_id=unit.manual_id,
+        unit_type=UnitType(unit.unit_type),
+        text=unit.text,
+        source=source,
+        versions=VersionTriple(
+            source_manual_version=unit.manual_version,
+            parser_version=unit.parser_version,
+            embedding_model_id=unit.embedding_model_id,
+        ),
+        parent_unit_id=unit.parent_unit_id,
+        superseded=unit.superseded,
+        fault_code=fault_code,
+        parameter=parameter,
+        metadata=metadata if isinstance(metadata, dict) else {},
+    )
+
+
+def _tuple_ints(value: object) -> tuple[int, ...]:
+    if not isinstance(value, list | tuple):
+        return ()
+    return tuple(item for item in value if isinstance(item, int))
+
+
+def _optional_str(value: object) -> str | None:
+    return value if isinstance(value, str) and value else None
+
+
+def _optional_int(value: object) -> int | None:
+    return value if isinstance(value, int) else None
 
 
 _OUTPUT_FIELDS = [

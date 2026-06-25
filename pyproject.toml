@@ -13,6 +13,7 @@ dependencies = [
     "fastapi[standard]>=0.115.0",
     "gradio>=6.19.0",
     "httpx>=0.28.1",
+    "langfuse>=4.11.0",
     "pdfplumber>=0.11.10",
     "pydantic-settings>=2.8.0",
     "pymilvus>=2.5,<2.6",

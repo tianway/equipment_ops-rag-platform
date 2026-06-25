@@ -1,12 +1,14 @@
 import pytest
 
 from equipment_ops_rag_platform.conversation import QueryRewriteResult
+from equipment_ops_rag_platform.core.config import Settings
 from equipment_ops_rag_platform.model_serving.types import (
     EmbeddingBatch,
     GroundednessJudgement,
     RerankResult,
 )
 from equipment_ops_rag_platform.query import GroundedQueryService
+from equipment_ops_rag_platform.query import service as query_service_module
 from equipment_ops_rag_platform.storage.milvus.store import MilvusRetrievedUnit, MilvusSearchHit
 
 
@@ -25,6 +27,28 @@ async def test_grounded_query_service_answers_exact_fault_code_with_citation() -
     assert "F1：过电流" in result.answer
     assert result.citations[0].unit_id == "siemens-v20-f1"
     assert result.citations[0].page_numbers == (393,)
+
+
+def test_get_query_service_injects_langfuse_trace_recorder(monkeypatch: pytest.MonkeyPatch) -> None:
+    recorder = FakeTraceRecorder()
+    monkeypatch.setattr(query_service_module, "MilvusManualUnitStore", lambda **kwargs: FakeStore())
+    monkeypatch.setattr(query_service_module, "create_embedder", lambda settings: FakeEmbedder())
+    monkeypatch.setattr(query_service_module, "create_reranker", lambda settings: FakeReranker())
+    monkeypatch.setattr(
+        query_service_module,
+        "create_chat_llm",
+        lambda settings: FakeLLM("unit-1", "answer"),
+    )
+    monkeypatch.setattr(
+        query_service_module,
+        "create_langfuse_trace_recorder",
+        lambda settings: recorder,
+    )
+
+    service = query_service_module.get_query_service(Settings(bailian_api_key="test-key"))
+
+    assert isinstance(service, GroundedQueryService)
+    assert service._trace_recorder is recorder
 
 
 @pytest.mark.anyio

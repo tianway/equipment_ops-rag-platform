@@ -80,6 +80,8 @@ class FakeMilvusClient:
                 _milvus_entity("fault-e05", code="E05", parent_unit_id="table-1"),
                 _milvus_entity("fault-e06", code="E06", parent_unit_id="table-1"),
             ]
+        if 'manual_id == "manual-1"' in filter:
+            return [_milvus_entity("fault-e05", code="E05", parent_unit_id="table-1")]
         if 'unit_id in ["parent-1", "parent-2"]' in filter:
             return [
                 _milvus_entity("parent-1", code=None),
@@ -251,6 +253,22 @@ def test_milvus_store_gets_units_by_ids_with_tenant_and_version_filters() -> Non
     assert "superseded == false" in query_filter
 
 
+def test_milvus_store_lists_current_units_as_retrieval_units() -> None:
+    client = FakeMilvusClient(collection_exists=True)
+    store = MilvusManualUnitStore(uri="http://localhost:19530", client=client)
+
+    units = store.list_current_units(tenant_id="tenant-1", manual_id="manual-1")
+
+    assert len(units) == 1
+    assert units[0].unit_id == "fault-e05"
+    assert units[0].fault_code is not None
+    assert units[0].fault_code.code == "E05"
+    query_filter = client.queries[0]["filter"]
+    assert 'tenant_id == "tenant-1"' in query_filter
+    assert 'manual_id == "manual-1"' in query_filter
+    assert "superseded == false" in query_filter
+
+
 def test_milvus_store_enforces_tenant_filter_before_returning_data() -> None:
     client = TenantAwareFakeMilvusClient()
     store = MilvusManualUnitStore(uri="http://localhost:19530", client=client)
@@ -367,6 +385,17 @@ def _milvus_entity(
     code: str | None,
     parent_unit_id: str | None = None,
 ) -> dict[str, object]:
+    source_metadata: dict[str, object] = {
+        "document_id": "doc-1",
+        "source_filename": "manual.pdf",
+        "page_numbers": [5],
+    }
+    if code is not None:
+        source_metadata["fault_code"] = {
+            "code": code,
+            "symptom": "Overload",
+            "resolution": "Reduce load",
+        }
     return {
         "unit_id": unit_id,
         "tenant_id": "tenant-1",
@@ -377,7 +406,7 @@ def _milvus_entity(
         "parent_unit_id": parent_unit_id,
         "code": code,
         "text": f"{code} fault row",
-        "source_metadata": {"page_numbers": [5]},
+        "source_metadata": source_metadata,
         "embedding_model_id": "BAAI/bge-m3",
         "parser_version": "parser-v1",
         "superseded": False,
