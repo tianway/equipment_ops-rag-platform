@@ -15,6 +15,7 @@ services:
       EQUIPMENT_OPS_MILVUS_URI: http://milvus-standalone:19530
       EQUIPMENT_OPS_TEI_EMBEDDER_URL: http://tei-embedder
       EQUIPMENT_OPS_TEI_RERANKER_URL: http://tei-reranker
+      EQUIPMENT_OPS_EMBEDDING_MODEL_ID: bge-m3-onnx-int8
     ports:
       - "8000:8000"
     depends_on:
@@ -44,6 +45,7 @@ services:
       EQUIPMENT_OPS_MILVUS_URI: http://milvus-standalone:19530
       EQUIPMENT_OPS_TEI_EMBEDDER_URL: http://tei-embedder
       EQUIPMENT_OPS_TEI_RERANKER_URL: http://tei-reranker
+      EQUIPMENT_OPS_EMBEDDING_MODEL_ID: bge-m3-onnx-int8
     volumes:
       - parse_cache:/app/.cache/equipment-ops-rag-platform/parse-cache
     depends_on:
@@ -153,13 +155,14 @@ services:
 
   tei-embedder:
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
-    profiles:
-      - models
-    command: ["--model-id", "BAAI/bge-m3", "--port", "80"]
+    command: ["--model-id", "/data", "--pooling", "cls", "--max-batch-tokens", "${EQUIPMENT_OPS_TEI_MAX_BATCH_TOKENS:-1024}", "--max-client-batch-size", "${EQUIPMENT_OPS_TEI_MAX_CLIENT_BATCH:-4}", "--tokenization-workers", "${EQUIPMENT_OPS_TEI_TOKENIZATION_WORKERS:-2}"]
+    environment:
+      HF_HUB_OFFLINE: "1"
+      OMP_NUM_THREADS: "${EQUIPMENT_OPS_TEI_OMP_THREADS:-2}"
     expose:
       - "80"
     volumes:
-      - tei_embedder_data:/data
+      - ./models/bge-m3-int8:/data
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost/health"]
       interval: 30s
@@ -169,13 +172,14 @@ services:
 
   tei-reranker:
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
-    profiles:
-      - models
-    command: ["--model-id", "BAAI/bge-reranker-v2-m3", "--port", "80"]
+    command: ["--model-id", "/data", "--max-batch-tokens", "${EQUIPMENT_OPS_TEI_MAX_BATCH_TOKENS:-1024}", "--max-client-batch-size", "${EQUIPMENT_OPS_TEI_MAX_CLIENT_BATCH:-4}", "--tokenization-workers", "${EQUIPMENT_OPS_TEI_TOKENIZATION_WORKERS:-2}"]
+    environment:
+      HF_HUB_OFFLINE: "1"
+      OMP_NUM_THREADS: "${EQUIPMENT_OPS_TEI_OMP_THREADS:-2}"
     expose:
       - "80"
     volumes:
-      - tei_reranker_data:/data
+      - ./models/bge-reranker-int8:/data
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost/health"]
       interval: 30s
@@ -185,6 +189,8 @@ services:
 
   prometheus:
     image: prom/prometheus:v2.55.1
+    profiles:
+      - monitoring
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
@@ -199,6 +205,8 @@ services:
 
   grafana:
     image: grafana/grafana:11.3.1
+    profiles:
+      - monitoring
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: admin
@@ -219,8 +227,6 @@ volumes:
   milvus_etcd:
   milvus_minio:
   milvus_data:
-  tei_embedder_data:
-  tei_reranker_data:
   parse_cache:
   prometheus_data:
   grafana_data:

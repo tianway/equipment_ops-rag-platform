@@ -37,6 +37,28 @@ EQUIPMENT_OPS_AUTH_JWT_SECRET=change-this-secret
 
 本地 `uv run` 会读取 `.env`。Docker Compose 的 `api` 和 `worker` 也读取同一个 `.env`，同时通过 `environment` 覆盖容器内服务主机名，例如 `postgres`、`redis`、`milvus-standalone`、`tei-embedder`、`tei-reranker`。
 
+## 本地模型权重准备
+
+TEI embedding/reranker 默认从本地 `./models/` 离线挂载权重，`models/` 已被 `.gitignore` 忽略，不入库。
+
+embedder 权重：
+
+```bash
+hf download MahradHosseini/bge-m3-onnx-int8 --local-dir ./models/bge-m3-int8
+```
+
+TEI 要求 ONNX 文件名为 `model.onnx`，该仓库 onnx 文件名为 `model_quantized.onnx`，需重命名为 `./models/bge-m3-int8/model.onnx`。
+
+reranker 权重：
+
+```bash
+hf download onnx-community/bge-reranker-v2-m3-ONNX onnx/model_int8.onnx config.json tokenizer.json tokenizer_config.json special_tokens_map.json --local-dir ./models/bge-reranker-int8
+```
+
+TEI 要求 ONNX 文件名为 `model.onnx`，需将 `./models/bge-reranker-int8/onnx/model_int8.onnx` 重命名为 `./models/bge-reranker-int8/onnx/model.onnx`。
+
+本地默认使用精简参数：`OMP_NUM_THREADS=2`、`--tokenization-workers 2`、`--max-batch-tokens 1024`、`--max-client-batch-size 4`。生产环境可通过 `EQUIPMENT_OPS_TEI_OMP_THREADS`、`EQUIPMENT_OPS_TEI_TOKENIZATION_WORKERS`、`EQUIPMENT_OPS_TEI_MAX_BATCH_TOKENS`、`EQUIPMENT_OPS_TEI_MAX_CLIENT_BATCH` 调大。
+
 ## 本地启动
 
 安装依赖：
@@ -67,10 +89,10 @@ uv run arq equipment_ops_rag_platform.worker.WorkerSettings
 docker compose up --build
 ```
 
-如需同时拉起 TEI embedding/reranker：
+TEI embedding/reranker 是端到端闭环必需服务，默认随栈启动。监控服务默认不启动；需要 Prometheus/Grafana 时显式打开 profile：
 
 ```bash
-docker compose --profile models up --build
+docker compose --profile monitoring up --build
 ```
 
 主要端口：
