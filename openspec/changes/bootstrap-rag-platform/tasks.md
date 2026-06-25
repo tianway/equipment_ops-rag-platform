@@ -79,8 +79,8 @@
 
 ## 11. 端到端联调与交付
 
-- [x] 11.1 Docker Compose 一键拉起全套服务并打通
-- [x] 11.2 用一小批公开手册跑通完整闭环（入库→检索→带溯源作答→评测），核对故障码精确路径与溯源
+- [ ] 11.1 Docker Compose 一键拉起全套服务并打通（app 栈起来了，但 TEI 自托管 BGE 起不来，未真打通——见 §15.1）
+- [ ] 11.2 用一小批公开手册跑通完整闭环（入库→检索→带溯源作答→评测），核对故障码精确路径与溯源（仅 fixture/Fake 测过，未 live 验证——见 §15.2）
 - [x] 11.3 整理基线评测指标，确认 CI 护栏生效
 
 ## 12. 对话式交互（conversational-interaction）
@@ -114,5 +114,25 @@
 
 - [x] 14.1 [Blocker] 真实 PDF 解析前端：实现分层解析（PyMuPDF/pdfplumber/Camelot 廉价层 → Qwen-VL 兜底难页），把上传 PDF 抽成 文本+表格+页结构信号/产物体检信号，替换 queue.py 的 passthrough `PayloadDocumentParser` 真正喂给 IngestionPipeline；据此落地 4.2 分层解析与升级路由、4.3 表抽取（现全仓无 PDF 解析、解析器是 bytes→utf-8 passthrough）。PDF 解析依赖走 uv、藏端口/适配器后
 - [x] 14.2 生产接线（"建好没接线"3 处）：① `get_query_service` 注入 LangfuseTraceRecorder 使生产查询真正产 trace（现 trace 构造了但 recorder=None）；② `_pipeline_from_context` 注入 history_provider（从 Milvus/Postgres 取手册当前版本单元）使增量 diff/"重复入库不重复"在生产生效（现 history_provider=None、diff 全当 add）；③ 持久 parse_cache（FileSystemParseCache 或落库）替换 InMemoryParseCache，保 VLM 跨进程幂等
-- [x] 14.3 活体端到端闭环：① docker compose 一键拉起全套并打通（11.1）；② 一小批公开手册跑通 入库→检索→带溯源作答→评测，核故障码精确路径与溯源页码（11.2）；③ 整理基线评测指标、确认 CI 护栏在真实指标上拦截回归（11.3）。完成后重勾 11.1–11.3
+- [ ] 14.3 活体端到端闭环（**未达成**：TEI 自托管 BGE 起不来、闭环未 live 跑通，见 §15）：① docker compose 一键拉起全套并打通（11.1）；② 一小批公开手册跑通 入库→检索→带溯源作答→评测，核故障码精确路径与溯源页码（11.2）；③ 整理基线评测指标、确认 CI 护栏在真实指标上拦截回归（11.3）。完成后重勾 11.1–11.3
 - [x] 14.4 提交已修好的 requirements.txt（`uv export --no-emit-project --no-hashes --no-dev`，已实测 pip 可装），并在部署文档固化该导出命令
+
+## 15. 归档前剩余（2026-06 第三轮复审 + live smoke + 自托管 BGE 选型定案）
+
+> live smoke 实证：app 镜像能 build & run、api/worker/postgres/redis/Milvus 全 healthy、compose 方案B 透传正确、**Qwen LLM(生成+judge) live 可用、qwen3.7-plus 坐实**。卡点在**自托管 BGE 服务（TEI）在本机起不来**，故 11.1/11.2/14.3 退回 [ ]，属部署/服务层 ops、非 app 代码缺口（模型层是可切换端口设计）。
+>
+> **第三轮定案（弃 hf-mirror 联网拉权重，改魔搭预下载 + 本地挂载 + 离线加载 + ONNX 后端 + int8 压内存）**：
+> - 根因：`Header etag is missing` = hf-mirror 镜像/代理剥掉了 HF 的 ETag 头（TEI 启动发 HEAD 拿 etag 失败而崩）；reranker 走 Candle 后端不稳；bge-m3 fp32 在 16G 机器全栈下 OOM（内存账：fp32 全栈 ≈8.5–9.5G > 可用 ≈8.5G 必爆；int8 ≈6.2G 可跑）。
+> - 离线挂载是 TEI 官方 air-gapped 方案（`/data` 即 HUGGINGFACE_HUB_CACHE），运行时不再联网、根治 etag 崩溃。
+>
+> **2026-06-25 单容器挂载实测通过**：embedder int8 dim=1024、reranker int8 rerank 排序正确、无 etag 崩溃。精简参数（`--tokenization-workers 2` + `OMP_NUM_THREADS=2` + `--max-batch-tokens 1024 --max-client-batch-size 4`）后两模型同跑仅 **2.85G**（embedder 1.43G + reranker 1.42G），全栈 ≈7.5G < 8.7G 配额——**WSL 内存不用提、Milvus 不用换 Lite、架构不动**。最终来源：embedder=HF `MahradHosseini/bge-m3-onnx-int8`（已落 `./models/bge-m3-int8/model.onnx`）、reranker=HF `onnx-community/bge-reranker-v2-m3-ONNX` 的 int8（已落 `./models/bge-reranker-int8/onnx/model.onnx`）。踩坑：onnx 文件名须为 `model.onnx`（TEI 默认名）；不降 batch 会 warmup OOM；本地手动跑须 `MSYS_NO_PATHCONV=1` 防 Git Bash 转义 `--model-id`。
+
+- [x] 15.1 [阻断归档] 自托管 BGE 改离线本地挂载 + ONNX：
+    - 权重落 `./models/`（**gitignore，绝不进 git**；2GB 量级×2，毁仓库干净度）；部署文档固化 `modelscope download` 命令做可复现部署
+    - **reranker**：魔搭/onnx-community 下 `bge-reranker-v2-m3` 的 **ONNX** 子目录，TEI 走 onnxruntime（弃 Candle，更稳）
+    - **embedder（内存大头，必须 int8）**：用 **dense-only 的 int8 ONNX**（我们检索= bge-m3 dense + Milvus 内置 BM25 + RRF，只需 dense，不要 sparse/colbert）——来源 HF `MahradHosseini/bge-m3-onnx-int8`（匹配 TEI feature-extraction）；国内不便则魔搭下 `BAAI/bge-m3` 原版 + `optimum` 动态量化(avx512_vnni) 自导。**排除** `gpahal` 版（输出 dense+sparse+colbert 不匹配 TEI）
+    - **compose**：tei-embedder 挂 `./models/bge-m3-int8:/data`、command `--model-id /data --pooling cls` + 精简参数；tei-reranker 挂 `./models/bge-reranker-int8:/data`、command `--model-id /data` + 精简参数；两服务 env 加 `HF_HUB_OFFLINE=1`、`OMP_NUM_THREADS`，去掉 `HF_ENDPOINT` 与 `profiles:[models]`（TEI 是闭环必需、默认起）；精简参数用 `${VAR:-默认}` 形式（本地精简 tokenization-workers=2/max-batch-tokens=1024/max-client-batch-size=4/OMP=2，生产可覆盖大值）；删 volumes 里已弃用的 `tei_embedder_data`/`tei_reranker_data`
+    - `embedding_model_id` 标识带 int8 标记（如 `bge-m3-onnx-int8`），纳入一致性校验轴（防与 fp32 向量混用；当前无 live 入库历史、无包袱）
+- [x] 15.2 [内存] 实测两模型精简后 2.85G、全栈 ≈7.5G < 8.7G 可跑，**WSL/Milvus 均不用动**；仅把监控（prometheus/grafana）移入独立 profile（`profiles:[monitoring]`）、live 闭环不拉，留 1G+ 余量
+- [ ] 15.3 [阻断归档] live 跑通完整闭环：入库真实公开手册 PDF → 检索 → 带溯源作答，核故障码精确路径与溯源页码；CI 护栏在真实指标上拦截回归；通过后重勾 11.1/11.2/14.3
+- [x] 15.4 提交 compose/config/文档改动（去 hf-mirror、加本地挂载 + HF_HUB_OFFLINE、`./models/` 入 gitignore、下载命令固化进部署文档）

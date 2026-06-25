@@ -532,7 +532,7 @@ def _diff_counts(plan: UnitDiffPlan) -> dict[str, int]:
 
 
 def _embedding_model_id(embedder: Embedder) -> str:
-    return str(getattr(embedder, "model_id", "BAAI/bge-m3"))
+    return str(getattr(embedder, "model_id", "bge-m3-onnx-int8"))
 
 
 def _required_str(payload: Mapping[str, object], key: str) -> str:

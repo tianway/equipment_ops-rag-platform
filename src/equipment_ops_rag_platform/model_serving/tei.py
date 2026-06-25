@@ -23,6 +23,11 @@ class TEIEmbedder:
         vectors = _coerce_embedding_vectors(payload)
         return EmbeddingBatch(model_id=self._model_id, vectors=vectors)
 
+    @property
+    def model_id(self) -> str:
+        # 暴露真实模型标识供入库链路写入索引元数据；缺此属性会让 getattr 取兜底值、误标版本
+        return self._model_id
+
 
 class TEIReranker:
     def __init__(self, base_url: str, model_id: str, timeout_seconds: float = 30.0) -> None:

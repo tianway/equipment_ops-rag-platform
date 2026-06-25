@@ -54,8 +54,9 @@ class Settings(BaseSettings):
     chat_provider: ModelProvider = ModelProvider.bailian
     vision_provider: ModelProvider = ModelProvider.bailian
 
-    embedding_model_id: str = Field(default="BAAI/bge-m3")
-    reranker_model_id: str = Field(default="BAAI/bge-reranker-v2-m3")
+    # 默认即实际部署的 int8 ONNX 版标识，写入索引元数据做版本一致性校验、防与 fp32 向量混用
+    embedding_model_id: str = Field(default="bge-m3-onnx-int8")
+    reranker_model_id: str = Field(default="bge-reranker-v2-m3-onnx-int8")
     chat_model_id: str = Field(default="qwen3.7-plus")
     vision_model_id: str = Field(default="qwen-vl-ocr")
     retrieval_fusion_strategy: RetrievalFusionStrategy = RetrievalFusionStrategy.rrf
