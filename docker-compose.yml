@@ -3,7 +3,8 @@ services:
     build: .
     command: equipment-ops-api
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       EQUIPMENT_OPS_API_HOST: 0.0.0.0
       EQUIPMENT_OPS_API_PORT: 8000
@@ -33,7 +34,8 @@ services:
     build: .
     command: arq equipment_ops_rag_platform.worker.WorkerSettings
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       EQUIPMENT_OPS_ENVIRONMENT: local
       EQUIPMENT_OPS_POSTGRES_DSN: postgresql://equipment_ops:equipment_ops@postgres:5432/equipment_ops
@@ -42,6 +44,8 @@ services:
       EQUIPMENT_OPS_MILVUS_URI: http://milvus-standalone:19530
       EQUIPMENT_OPS_TEI_EMBEDDER_URL: http://tei-embedder
       EQUIPMENT_OPS_TEI_RERANKER_URL: http://tei-reranker
+    volumes:
+      - parse_cache:/app/.cache/equipment-ops-rag-platform/parse-cache
     depends_on:
       postgres:
         condition: service_healthy
@@ -67,8 +71,8 @@ services:
       POSTGRES_DB: equipment_ops
       POSTGRES_USER: equipment_ops
       POSTGRES_PASSWORD: equipment_ops
-    ports:
-      - "5432:5432"
+    expose:
+      - "5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -79,8 +83,8 @@ services:
 
   redis:
     image: redis:8-alpine
-    ports:
-      - "6379:6379"
+    expose:
+      - "6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -111,9 +115,9 @@ services:
       MINIO_ACCESS_KEY: minioadmin
       MINIO_SECRET_KEY: minioadmin
     command: minio server /minio_data --console-address ":9091"
-    ports:
-      - "9090:9000"
-      - "9091:9091"
+    expose:
+      - "9000"
+      - "9091"
     volumes:
       - milvus_minio:/minio_data
     healthcheck:
@@ -130,9 +134,9 @@ services:
     environment:
       ETCD_ENDPOINTS: milvus-etcd:2379
       MINIO_ADDRESS: milvus-minio:9000
-    ports:
-      - "19530:19530"
-      - "9092:9091"
+    expose:
+      - "19530"
+      - "9091"
     volumes:
       - milvus_data:/var/lib/milvus
     depends_on:
@@ -152,8 +156,8 @@ services:
     profiles:
       - models
     command: ["--model-id", "BAAI/bge-m3", "--port", "80"]
-    ports:
-      - "8081:80"
+    expose:
+      - "80"
     volumes:
       - tei_embedder_data:/data
     healthcheck:
@@ -168,8 +172,8 @@ services:
     profiles:
       - models
     command: ["--model-id", "BAAI/bge-reranker-v2-m3", "--port", "80"]
-    ports:
-      - "8082:80"
+    expose:
+      - "80"
     volumes:
       - tei_reranker_data:/data
     healthcheck:
@@ -217,5 +221,6 @@ volumes:
   milvus_data:
   tei_embedder_data:
   tei_reranker_data:
+  parse_cache:
   prometheus_data:
   grafana_data:

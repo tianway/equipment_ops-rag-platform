@@ -12,6 +12,7 @@ from equipment_ops_rag_platform.conversation import (
     ConversationSnapshot,
     StoredConversationTurn,
 )
+from equipment_ops_rag_platform.core.config import Settings, get_settings
 from equipment_ops_rag_platform.main import create_app
 from equipment_ops_rag_platform.query import QueryCitation, QueryResult, get_query_service
 
@@ -88,7 +89,7 @@ class FakeConversationStore:
 
 
 def test_query_endpoint_returns_answer_with_citations() -> None:
-    app = create_app()
+    app = _test_app()
     service = FakeQueryService()
     app.dependency_overrides[get_query_service] = lambda: service
     client = TestClient(app)
@@ -111,7 +112,7 @@ def test_query_endpoint_returns_answer_with_citations() -> None:
 
 
 def test_query_endpoint_passes_optional_history() -> None:
-    app = create_app()
+    app = _test_app()
     service = FakeQueryService()
     app.dependency_overrides[get_query_service] = lambda: service
     client = TestClient(app)
@@ -133,7 +134,7 @@ def test_query_endpoint_passes_optional_history() -> None:
 
 
 def test_query_endpoint_loads_and_persists_server_conversation_history() -> None:
-    app = create_app()
+    app = _test_app()
     service = FakeQueryService()
     conversation_store = FakeConversationStore(
         recent_turns=(
@@ -170,7 +171,7 @@ def test_query_endpoint_loads_and_persists_server_conversation_history() -> None
 
 
 def test_query_endpoint_requires_authentication() -> None:
-    client = TestClient(create_app())
+    client = TestClient(_test_app())
 
     response = client.post("/query", json={"query": "E05 是什么"})
 
@@ -178,7 +179,7 @@ def test_query_endpoint_requires_authentication() -> None:
 
 
 def test_openapi_includes_core_api_paths() -> None:
-    client = TestClient(create_app())
+    client = TestClient(_test_app())
 
     paths = client.get("/openapi.json").json()["paths"]
 
@@ -189,6 +190,14 @@ def test_openapi_includes_core_api_paths() -> None:
 
 def _auth_headers() -> dict[str, str]:
     return {"Authorization": f"Bearer {_jwt({'sub': 'user-1', 'tenant_id': 'tenant-1'})}"}
+
+
+def _test_app():
+    app = create_app()
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        auth_jwt_secret="dev-only-change-me"
+    )
+    return app
 
 
 def _jwt(payload: dict[str, object], secret: str = "dev-only-change-me") -> str:

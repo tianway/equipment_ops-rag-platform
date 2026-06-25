@@ -19,4 +19,5 @@ jobs:
           enable-cache: true
       - run: uv sync --dev --frozen
       - run: uv run ruff check .
+      - run: uv run pytest tests/test_public_manual_e2e_smoke.py tests/test_evaluation_ci_guard.py
       - run: uv run pytest

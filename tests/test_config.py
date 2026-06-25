@@ -38,7 +38,7 @@ def test_env_example_and_compose_follow_single_env_file_plan() -> None:
 
     assert "EQUIPMENT_OPS_BAILIAN_API_KEY=" in env_example
     assert "EQUIPMENT_OPS_AUTH_JWT_SECRET=" in env_example
-    assert "env_file:\n      - .env" in compose
+    assert "env_file:\n      - path: .env\n        required: false" in compose
     assert (
         "EQUIPMENT_OPS_POSTGRES_DSN: postgresql://equipment_ops:equipment_ops@postgres"
         in compose

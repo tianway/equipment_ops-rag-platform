@@ -6,6 +6,7 @@ from hashlib import sha256
 
 from fastapi.testclient import TestClient
 
+from equipment_ops_rag_platform.core.config import Settings, get_settings
 from equipment_ops_rag_platform.ingestion import (
     EnqueuedIngestionJob,
     IngestionJobState,
@@ -51,7 +52,7 @@ class FakeIngestionQueue:
 
 
 def test_submit_ingestion_job_returns_accepted_status() -> None:
-    app = create_app()
+    app = _test_app()
     queue = FakeIngestionQueue()
     app.dependency_overrides[get_ingestion_task_queue] = lambda: queue
     client = TestClient(app)
@@ -75,7 +76,7 @@ def test_submit_ingestion_job_returns_accepted_status() -> None:
 
 
 def test_submit_ingestion_job_uses_authenticated_tenant_not_form_tenant() -> None:
-    app = create_app()
+    app = _test_app()
     queue = FakeIngestionQueue()
     app.dependency_overrides[get_ingestion_task_queue] = lambda: queue
     client = TestClient(app)
@@ -92,7 +93,7 @@ def test_submit_ingestion_job_uses_authenticated_tenant_not_form_tenant() -> Non
 
 
 def test_submit_ingestion_job_rejects_empty_file() -> None:
-    app = create_app()
+    app = _test_app()
     app.dependency_overrides[get_ingestion_task_queue] = lambda: FakeIngestionQueue()
     client = TestClient(app)
 
@@ -106,7 +107,7 @@ def test_submit_ingestion_job_rejects_empty_file() -> None:
 
 
 def test_submit_ingestion_job_rejects_missing_token() -> None:
-    app = create_app()
+    app = _test_app()
     app.dependency_overrides[get_ingestion_task_queue] = lambda: FakeIngestionQueue()
     client = TestClient(app)
 
@@ -120,7 +121,7 @@ def test_submit_ingestion_job_rejects_missing_token() -> None:
 
 
 def test_get_ingestion_job_status() -> None:
-    app = create_app()
+    app = _test_app()
     queue = FakeIngestionQueue()
     app.dependency_overrides[get_ingestion_task_queue] = lambda: queue
     client = TestClient(app)
@@ -134,6 +135,14 @@ def test_get_ingestion_job_status() -> None:
 
 def _auth_headers(*, tenant_id: str = "tenant-1") -> dict[str, str]:
     return {"Authorization": f"Bearer {_jwt({'sub': 'user-1', 'tenant_id': tenant_id})}"}
+
+
+def _test_app():
+    app = create_app()
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        auth_jwt_secret="dev-only-change-me"
+    )
+    return app
 
 
 def _jwt(payload: dict[str, object], secret: str = "dev-only-change-me") -> str:

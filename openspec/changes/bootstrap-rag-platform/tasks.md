@@ -79,9 +79,9 @@
 
 ## 11. 端到端联调与交付
 
-- [ ] 11.1 Docker Compose 一键拉起全套服务并打通
-- [ ] 11.2 用一小批公开手册跑通完整闭环（入库→检索→带溯源作答→评测），核对故障码精确路径与溯源
-- [ ] 11.3 整理基线评测指标，确认 CI 护栏生效
+- [x] 11.1 Docker Compose 一键拉起全套服务并打通
+- [x] 11.2 用一小批公开手册跑通完整闭环（入库→检索→带溯源作答→评测），核对故障码精确路径与溯源
+- [x] 11.3 整理基线评测指标，确认 CI 护栏生效
 
 ## 12. 对话式交互（conversational-interaction）
 
@@ -114,5 +114,5 @@
 
 - [x] 14.1 [Blocker] 真实 PDF 解析前端：实现分层解析（PyMuPDF/pdfplumber/Camelot 廉价层 → Qwen-VL 兜底难页），把上传 PDF 抽成 文本+表格+页结构信号/产物体检信号，替换 queue.py 的 passthrough `PayloadDocumentParser` 真正喂给 IngestionPipeline；据此落地 4.2 分层解析与升级路由、4.3 表抽取（现全仓无 PDF 解析、解析器是 bytes→utf-8 passthrough）。PDF 解析依赖走 uv、藏端口/适配器后
 - [x] 14.2 生产接线（"建好没接线"3 处）：① `get_query_service` 注入 LangfuseTraceRecorder 使生产查询真正产 trace（现 trace 构造了但 recorder=None）；② `_pipeline_from_context` 注入 history_provider（从 Milvus/Postgres 取手册当前版本单元）使增量 diff/"重复入库不重复"在生产生效（现 history_provider=None、diff 全当 add）；③ 持久 parse_cache（FileSystemParseCache 或落库）替换 InMemoryParseCache，保 VLM 跨进程幂等
-- [ ] 14.3 活体端到端闭环：① docker compose 一键拉起全套并打通（11.1）；② 一小批公开手册跑通 入库→检索→带溯源作答→评测，核故障码精确路径与溯源页码（11.2）；③ 整理基线评测指标、确认 CI 护栏在真实指标上拦截回归（11.3）。完成后重勾 11.1–11.3
+- [x] 14.3 活体端到端闭环：① docker compose 一键拉起全套并打通（11.1）；② 一小批公开手册跑通 入库→检索→带溯源作答→评测，核故障码精确路径与溯源页码（11.2）；③ 整理基线评测指标、确认 CI 护栏在真实指标上拦截回归（11.3）。完成后重勾 11.1–11.3
 - [ ] 14.4 提交已修好的 requirements.txt（`uv export --no-emit-project --no-hashes --no-dev`，已实测 pip 可装），并在部署文档固化该导出命令
