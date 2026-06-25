@@ -8,7 +8,7 @@ from arq.jobs import Job, JobStatus
 from fastapi import Depends
 from pydantic import BaseModel, Field
 
-from equipment_ops_rag_platform.core.config import Settings, get_settings
+from equipment_ops_rag_platform.core.config import ModelProvider, Settings, get_settings
 from equipment_ops_rag_platform.domain import (
     FaultCodeFields,
     ParameterFields,
@@ -38,8 +38,8 @@ from equipment_ops_rag_platform.ingestion.tables import (
     expand_fault_code_table,
     merge_continued_tables,
 )
-from equipment_ops_rag_platform.model_serving import create_embedder
-from equipment_ops_rag_platform.model_serving.ports import Embedder
+from equipment_ops_rag_platform.model_serving import create_embedder, create_vision_parser
+from equipment_ops_rag_platform.model_serving.ports import Embedder, VisionParser
 from equipment_ops_rag_platform.model_serving.types import ParsedVisualPage
 from equipment_ops_rag_platform.observability.metrics import increment_ingestion_queue_depth
 from equipment_ops_rag_platform.storage.milvus import MilvusManualUnitStore
@@ -266,13 +266,6 @@ class IngestionPipeline:
         return batch.vectors
 
 
-class PayloadDocumentParser:
-    async def parse(self, payload: Mapping[str, object]) -> IngestionParsedDocument:
-        text = _payload_text(payload)
-        tables = tuple(_payload_table(item) for item in _payload_sequence(payload, "tables"))
-        return IngestionParsedDocument(text=text, tables=tables)
-
-
 def _redis_settings(settings: Settings) -> RedisSettings:
     return RedisSettings(host=settings.redis_host, port=settings.redis_port)
 
@@ -297,13 +290,39 @@ def _pipeline_from_context(ctx: Mapping[str, object]) -> IngestionPipeline:
     settings = ctx.get("settings")
     if not isinstance(settings, Settings):
         settings = get_settings()
+    parse_router = ParseRouter(vision_available=_vision_available(settings, ctx))
+
+    from equipment_ops_rag_platform.ingestion.pdf_parsing import PdfDocumentParser
+
     return IngestionPipeline(
-        parser=PayloadDocumentParser(),
-        parse_router=ParseRouter(vision_available=settings.vision_provider.value != "disabled"),
+        parser=PdfDocumentParser(
+            vision_parser=_optional_vision_parser(settings, ctx),
+            parse_router=parse_router,
+        ),
+        parse_router=parse_router,
         parse_cache=InMemoryParseCache(),
         embedder=create_embedder(settings),
         store=MilvusManualUnitStore(uri=settings.milvus_uri),
+        parser_version="pdf-layered-v1",
     )
+
+
+def _vision_available(settings: Settings, ctx: Mapping[str, object]) -> bool:
+    if isinstance(ctx.get("vision_parser"), VisionParser):
+        return True
+    return settings.vision_provider is not ModelProvider.disabled and bool(settings.bailian_api_key)
+
+
+def _optional_vision_parser(
+    settings: Settings,
+    ctx: Mapping[str, object],
+) -> VisionParser | None:
+    vision_parser = ctx.get("vision_parser")
+    if isinstance(vision_parser, VisionParser):
+        return vision_parser
+    if not _vision_available(settings, ctx):
+        return None
+    return create_vision_parser(settings)
 
 
 def _build_retrieval_units(
@@ -453,29 +472,6 @@ def _table_text(table: ParsedTable) -> str:
     rows = [" | ".join(table.headers)]
     rows.extend(" | ".join(row) for row in table.rows)
     return "\n".join(rows)
-
-
-def _payload_text(payload: Mapping[str, object]) -> str:
-    text = payload.get("text")
-    if isinstance(text, str):
-        return text
-    content = payload.get("content")
-    if isinstance(content, bytes):
-        return content.decode("utf-8", errors="ignore")
-    return ""
-
-
-def _payload_sequence(payload: Mapping[str, object], key: str) -> Sequence[object]:
-    value = payload.get(key, ())
-    return value if isinstance(value, Sequence) and not isinstance(value, str | bytes) else ()
-
-
-def _payload_table(item: object) -> ParsedTable:
-    if isinstance(item, ParsedTable):
-        return item
-    if isinstance(item, Mapping):
-        return ParsedTable.model_validate(item)
-    raise ValueError("payload tables must be ParsedTable or mapping objects")
 
 
 def _parse_result(

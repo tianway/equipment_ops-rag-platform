@@ -32,8 +32,8 @@
 ## 4. 异步入库管道（document-ingestion）
 
 - [x] 4.1 实现上传接口与 arq 任务派发，返回任务标识、可查状态
-- [ ] 4.2 实现分层解析与升级路由：结构分诊（解析前）+ 产物体检（解析后，含表结构合理性）决定升级；故障码表拿不准保守升级；v1 先两层（廉价+VLM）、中间 ML 层据解析质量集决定是否补；视觉层可插拔降级；记录解析路径与升级原因
-- [ ] 4.3 实现表格类型感知与故障码表处理：表头同义词词典 + code 列内容信号双信号识别故障码表/参数表（不确定则升级 VLM）；跨页表按"开表状态机 + 拼接判据"整体处理（剔重复表头、合并跨页断行）；行级展开为结构化记录；入库前行级校验（可配置 code 模式 + ≥1 内容字段非空，不合格隔离）；参数表作查表单元
+- [x] 4.2 实现分层解析与升级路由：结构分诊（解析前）+ 产物体检（解析后，含表结构合理性）决定升级；故障码表拿不准保守升级；v1 先两层（廉价+VLM）、中间 ML 层据解析质量集决定是否补；视觉层可插拔降级；记录解析路径与升级原因
+- [x] 4.3 实现表格类型感知与故障码表处理：表头同义词词典 + code 列内容信号双信号识别故障码表/参数表（不确定则升级 VLM）；跨页表按"开表状态机 + 拼接判据"整体处理（剔重复表头、合并跨页断行）；行级展开为结构化记录；入库前行级校验（可配置 code 模式 + ≥1 内容字段非空，不合格隔离）；参数表作查表单元
 - [ ] 4.4 实现 small→big 切块与来源元数据钉死
 - [ ] 4.5 实现向量化与写入：所有单元（含故障码展开行）写入 Milvus；故障码行携带 code 标量字段，精确查找与语义召回共用同一份数据
 - [ ] 4.6 实现幂等与内容寻址增量 diff：身份=内容哈希+稳定 unit_id（扛页码偏移/移动）；分轨 diff（故障码按 code 键保谱系、散文按哈希集合）；在 small→big 树上复用（留向量+刷新位置/父子）、复用以 embedding 版本一致为前提；移除单元标记 superseded 不硬删
@@ -107,3 +107,12 @@
 - [x] 13.10 Minor：队列深度指标运行期更新、gold_hit_rate 与 recall 区分、人工金标 dependencies 必填、结构化字段比对收紧（不纳入整段 text）
 - [x] 13.11 配置可运行性（方案 B）：单一 committed `.env.example`（仅密钥/可覆盖：EQUIPMENT_OPS_BAILIAN_API_KEY、EQUIPMENT_OPS_AUTH_JWT_SECRET）；docker-compose 的 app 服务用 `env_file: .env` + `environment:` 覆盖容器内服务主机名（postgres/redis/milvus/tei-embedder/tei-reranker）；`.gitignore` 保持忽略 `.env`、保住 `.env.example` 可提交；用户只编辑一处 `.env`，本地 `uv run` 与 `docker compose up` 均生效
 - [x] 13.12 充实 README：定位/架构/前置依赖/`.env` 配置说明/本地(uv run)与 compose 两条启动流程/入库&查询示例/测试&评测怎么跑
+
+## 14. 完成度返工（2026-06 第二轮复审；归档前必做）
+
+> 第二轮复审：§13 三个 Blocker 已**真修**、骨架端到端串通、153 测试绿、ruff/validate 干净。剩余为"真实 PDF 解析前端 + 生产接线 + 活体闭环"。完成 14.1/14.2 后重勾 4.2–4.9，完成 14.3 后重勾 11.1–11.3。须遵守 §0 与 `openspec/project.md` 全部约束。
+
+- [x] 14.1 [Blocker] 真实 PDF 解析前端：实现分层解析（PyMuPDF/pdfplumber/Camelot 廉价层 → Qwen-VL 兜底难页），把上传 PDF 抽成 文本+表格+页结构信号/产物体检信号，替换 queue.py 的 passthrough `PayloadDocumentParser` 真正喂给 IngestionPipeline；据此落地 4.2 分层解析与升级路由、4.3 表抽取（现全仓无 PDF 解析、解析器是 bytes→utf-8 passthrough）。PDF 解析依赖走 uv、藏端口/适配器后
+- [ ] 14.2 生产接线（"建好没接线"3 处）：① `get_query_service` 注入 LangfuseTraceRecorder 使生产查询真正产 trace（现 trace 构造了但 recorder=None）；② `_pipeline_from_context` 注入 history_provider（从 Milvus/Postgres 取手册当前版本单元）使增量 diff/"重复入库不重复"在生产生效（现 history_provider=None、diff 全当 add）；③ 持久 parse_cache（FileSystemParseCache 或落库）替换 InMemoryParseCache，保 VLM 跨进程幂等
+- [ ] 14.3 活体端到端闭环：① docker compose 一键拉起全套并打通（11.1）；② 一小批公开手册跑通 入库→检索→带溯源作答→评测，核故障码精确路径与溯源页码（11.2）；③ 整理基线评测指标、确认 CI 护栏在真实指标上拦截回归（11.3）。完成后重勾 11.1–11.3
+- [ ] 14.4 提交已修好的 requirements.txt（`uv export --no-emit-project --no-hashes --no-dev`，已实测 pip 可装），并在部署文档固化该导出命令
