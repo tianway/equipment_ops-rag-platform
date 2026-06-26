@@ -141,6 +141,6 @@
 
 > 2026-06-25 live 全栈闭环推进中，连环暴露并已修复 7 处 §13/§14 真 bug（camelot 临时文件 Windows 删除崩溃、bailian 用 DashScope 不支持的 json_schema、ParsedVisualPage tables 类型过窄致 VLM 崩、坏故障码表 expand 崩整篇、故障码表头同义词缺"故障代码"等、code 码型 pattern 过严漏 F1/E.OL1、§5.2 精确码完整管道召回兜底未装配）。以下为剩余非阻断项：
 
-- [ ] 15.5a [健壮性] arq 入库状态 complete→succeeded 不区分成功/失败（`_map_arq_status`）：入库异常时仍报 succeeded、静默误导（违背"显性失败优先"心法）；应据 `result_info().success` 区分 failed
+- [x] 15.5a [健壮性] arq 入库状态 complete→succeeded 不区分成功/失败（`_map_arq_status`）：入库异常时仍报 succeeded、静默误导（违背"显性失败优先"心法）；应据 `result_info().success` 区分 failed
 - [ ] 15.5b [小限制] `DirectAnswerQueryRouter` 对英文 query（如 "F005 ..."）未提取出 code（中文 query 可提）；带额外约束的故障码问句一律走 hybrid（设计如此），E.OL1/F1 已靠 §5.2 完整管道兜底命中、不影响作答
 - [ ] 15.5c [校准] 故障码码型 pattern 现覆盖 F1/F005/E.OL1，更多厂商码型应据 §4.7 解析质量标注集系统校准，而非临时放宽

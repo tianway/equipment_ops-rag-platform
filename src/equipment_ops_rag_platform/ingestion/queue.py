@@ -5,7 +5,7 @@ from typing import Annotated, Protocol
 from uuid import uuid4
 
 from arq.connections import RedisSettings, create_pool
-from arq.jobs import Job, JobStatus
+from arq.jobs import Job, JobResult, JobStatus
 from fastapi import Depends
 from pydantic import BaseModel, Field
 
@@ -120,10 +120,18 @@ class ArqIngestionTaskQueue:
     async def get_job_status(self, job_id: str, *, tenant_id: str) -> IngestionJobState:
         redis = await create_pool(_redis_settings(self._settings))
         try:
-            status = await Job(job_id, redis).status()
+            job = Job(job_id, redis)
+            status = await job.status()
+            success: bool | None = None
+            if status is JobStatus.complete:
+                info: JobResult | None = await job.result_info()
+                success = info.success if info is not None else None
         finally:
             await redis.close()
-        return IngestionJobState(job_id=job_id, status=_map_arq_status(status))
+        return IngestionJobState(
+            job_id=job_id,
+            status=_map_arq_status(status, success=success),
+        )
 
 
 def get_ingestion_task_queue(
@@ -280,13 +288,18 @@ def _redis_settings(settings: Settings) -> RedisSettings:
     return RedisSettings(host=settings.redis_host, port=settings.redis_port)
 
 
-def _map_arq_status(status: JobStatus) -> IngestionJobStatus:
+def _map_arq_status(
+    status: JobStatus,
+    *,
+    success: bool | None = None,
+) -> IngestionJobStatus:
     if status is JobStatus.queued:
         return IngestionJobStatus.queued
     if status is JobStatus.in_progress:
         return IngestionJobStatus.running
     if status is JobStatus.complete:
-        return IngestionJobStatus.succeeded
+        # arq 的 complete 同时覆盖正常返回与抛异常，只有 success=False 才能判定真失败。
+        return IngestionJobStatus.failed if success is False else IngestionJobStatus.succeeded
     if status is JobStatus.not_found:
         return IngestionJobStatus.not_found
     return IngestionJobStatus.failed
