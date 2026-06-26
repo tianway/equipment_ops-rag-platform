@@ -32,7 +32,8 @@ async def generate_grounded_answer(
             role=ChatRole.system,
             content=(
                 "你是设备运维手册问答助手。只能依据用户提供的检索上下文作答；"
-                "每个答案片段必须引用对应的 chunk_id。输出必须是 JSON。"
+                "每个答案片段必须引用对应的 chunk_id。必须输出 JSON，格式为 "
+                '{"segments": [{"text": "片段文本", "citations": ["chunk_id"]}]}。'
             ),
         ),
         ChatMessage(

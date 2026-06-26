@@ -34,10 +34,9 @@ class BailianChatLLM:
             "messages": [message.model_dump(mode="json") for message in messages],
         }
         if response_schema is not None:
-            payload["response_format"] = {
-                "type": "json_schema",
-                "json_schema": response_schema,
-            }
+            # DashScope 兼容模式只支持 json_object（不认 json_schema），
+            # 结构由调用方在 prompt 中描述、对返回做 pydantic 校验+重试兜底
+            payload["response_format"] = {"type": "json_object"}
         response = await self._post_chat_completion(payload)
         return _extract_text(response)
 
