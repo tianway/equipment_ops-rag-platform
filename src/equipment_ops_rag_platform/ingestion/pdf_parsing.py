@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import gc
 import io
 import re
 import tempfile
+import time
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
@@ -190,7 +192,7 @@ def _extract_camelot_tables(content: bytes) -> list[ParsedTable]:
         return []
     finally:
         if temp_path is not None:
-            temp_path.unlink(missing_ok=True)
+            _remove_temp_pdf(temp_path)
 
     tables: list[ParsedTable] = []
     for index, table in enumerate(extracted, start=1):
@@ -204,6 +206,18 @@ def _extract_camelot_tables(content: bytes) -> list[ParsedTable]:
         if parsed is not None:
             tables.append(parsed)
     return tables
+
+
+def _remove_temp_pdf(path: Path) -> None:
+    # Windows 上 camelot 读完后可能短暂持有文件句柄，立即 unlink 会触发 WinError 32；
+    # 先 gc 回收再重试几次，最终仍失败则放弃删除（交由 OS 临时目录回收），不阻断解析
+    for _ in range(5):
+        try:
+            path.unlink(missing_ok=True)
+            return
+        except PermissionError:
+            gc.collect()
+            time.sleep(0.2)
 
 
 def _table_from_rows(
