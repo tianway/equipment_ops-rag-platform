@@ -40,17 +40,26 @@ class FaultCodeExpansionResult(BaseModel):
 
 
 FAULT_CODE_HEADER_SYNONYMS = {
-    "code": {"code", "fault code", "alarm code", "error code", "故障码", "报警码"},
-    "symptom": {"symptom", "phenomenon", "alarm", "故障现象", "现象", "报警内容"},
-    "cause": {"cause", "reason", "possible cause", "原因", "故障原因"},
-    "resolution": {"resolution", "action", "solution", "troubleshooting", "处理", "处理方法"},
+    "code": {
+        "code", "fault code", "alarm code", "error code",
+        "故障码", "故障代码", "代码", "报警码", "报警代码",
+    },
+    "symptom": {"symptom", "phenomenon", "alarm", "故障现象", "现象", "报警内容", "故障描述"},
+    "cause": {"cause", "reason", "possible cause", "原因", "故障原因", "可能原因"},
+    "resolution": {
+        "resolution", "action", "solution", "troubleshooting",
+        "处理", "处理方法", "处理措施", "措施", "解决方法", "排除方法",
+    },
 }
 PARAMETER_HEADER_SYNONYMS = {
     "parameter": {"parameter", "item", "name", "参数", "项目", "名称"},
     "value": {"value", "range", "setting", "值", "范围", "设定"},
     "unit": {"unit", "单位"},
 }
-DEFAULT_FAULT_CODE_PATTERN = re.compile(r"^[A-Z]?\d{2,5}(?:[-_][A-Z0-9]+)?$", re.IGNORECASE)
+# 覆盖常见故障码形态：F1 / F005（字母+数字）、E.OL1（字母+分隔+字母数字），允许 -_. 分隔后缀
+DEFAULT_FAULT_CODE_PATTERN = re.compile(
+    r"^[A-Z]{0,4}[.\-_]?[A-Z]{0,3}\d{1,5}(?:[.\-_][A-Z0-9]+)?$", re.IGNORECASE
+)
 
 
 def classify_table(table: ParsedTable) -> TableType:
