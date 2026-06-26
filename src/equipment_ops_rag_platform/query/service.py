@@ -156,6 +156,7 @@ class GroundedQueryService:
             trace.refusal = RefusalTrace(refused=False, reason="direct_faq")
             self._record_trace(trace)
             return result
+        pipeline_fault_code = decision.fault_code
         if decision.route is QueryRoute.direct_fault_code and decision.fault_code:
             direct_answer = self._answer_fault_code(
                 tenant_id=tenant_id,
@@ -170,9 +171,12 @@ class GroundedQueryService:
                 trace.refusal = RefusalTrace(refused=False, reason="direct_fault_code")
                 self._record_trace(trace)
                 return direct_answer
+            # 直出已按精确码查过且未命中，完整管道无需重复 lookup
+            pipeline_fault_code = None
         result = await self._answer_from_full_pipeline(
             tenant_id=tenant_id,
             query=generation_input.query,
+            fault_code=pipeline_fault_code,
             trace=trace,
         )
         self._record_trace(trace)
@@ -196,6 +200,7 @@ class GroundedQueryService:
         tenant_id: str,
         query: str,
         trace: QueryTrace,
+        fault_code: str | None = None,
     ) -> QueryResult:
         if self._embedder is None or self._reranker is None or self._llm is None:
             trace.refusal = RefusalTrace(refused=True, reason="missing_pipeline_dependency")
@@ -212,6 +217,15 @@ class GroundedQueryService:
             query_text=query,
             limit=self._recall_limit,
         )
+        # §5.2 精确码查找作完整管道召回兜底：带额外约束的故障码问句走 hybrid 而非直出时，
+        # 把精确命中单元注入召回，避免稠密/BM25 召回不足导致精确单元漏召、误拒答
+        if fault_code:
+            lookup = self._store.lookup_fault_code(tenant_id=tenant_id, code=fault_code)
+            if lookup.exact_units:
+                bm25_hits = (
+                    *(MilvusSearchHit(unit=unit, score=1.0) for unit in lookup.exact_units),
+                    *bm25_hits,
+                )
         fused = fuse_recall_hits(
             (
                 _recall_hits(dense_hits, RecallChannel.dense),
