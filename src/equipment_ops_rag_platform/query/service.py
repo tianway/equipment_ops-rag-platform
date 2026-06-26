@@ -218,26 +218,28 @@ class GroundedQueryService:
             limit=self._recall_limit,
         )
         # §5.2 精确码查找作完整管道召回兜底：带额外约束的故障码问句走 hybrid 而非直出时，
-        # 把精确命中单元注入召回，避免稠密/BM25 召回不足导致精确单元漏召、误拒答
+        # 把精确命中单元作为独立 exact_code 通道注入召回，避免稠密/BM25 召回不足致漏召、误拒答
+        recall_channels = [
+            _recall_hits(dense_hits, RecallChannel.dense),
+            _recall_hits(bm25_hits, RecallChannel.bm25),
+        ]
+        exact_hits: tuple[MilvusSearchHit, ...] = ()
         if fault_code:
             lookup = self._store.lookup_fault_code(tenant_id=tenant_id, code=fault_code)
             if lookup.exact_units:
-                bm25_hits = (
-                    *(MilvusSearchHit(unit=unit, score=1.0) for unit in lookup.exact_units),
-                    *bm25_hits,
+                exact_hits = tuple(
+                    MilvusSearchHit(unit=unit, score=1.0) for unit in lookup.exact_units
                 )
+                recall_channels.append(_recall_hits(exact_hits, RecallChannel.exact_code))
         fused = fuse_recall_hits(
-            (
-                _recall_hits(dense_hits, RecallChannel.dense),
-                _recall_hits(bm25_hits, RecallChannel.bm25),
-            ),
+            tuple(recall_channels),
             strategy=self._fusion_strategy,
             top_k=self._fused_limit,
         )
         trace.retrieval = RetrievalTrace(
             query=query,
             candidate_unit_ids=tuple(
-                hit.unit.unit_id for hit in (*dense_hits, *bm25_hits)
+                hit.unit.unit_id for hit in (*dense_hits, *bm25_hits, *exact_hits)
             ),
             fused_unit_ids=tuple(hit.unit.unit_id for hit in fused),
         )

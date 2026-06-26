@@ -113,6 +113,33 @@ async def test_grounded_query_service_falls_back_when_direct_fault_code_misses()
 
 
 @pytest.mark.anyio
+async def test_grounded_query_service_injects_exact_fault_code_into_full_pipeline() -> None:
+    # hybrid 路由（带额外约束"电机过载"）+ 精确码命中，但稠密/BM25 召回为空；
+    # 验证 §5.2 精确码兜底把精确单元注入完整管道召回，最终正确引用、不误拒答
+    unit = _fault_unit()
+    store = FakeStore(fault_units=(unit,))
+    service = GroundedQueryService(
+        store=store,
+        embedder=FakeEmbedder(),
+        reranker=FakeReranker(),
+        llm=FakeLLM(unit.unit_id, "检查负载、电机和电缆后复位。"),
+    )
+
+    result = await service.answer_query(
+        tenant_id="tenant-1",
+        user_id="user-1",
+        query="F1 电机过载怎么处理？",
+    )
+
+    assert result.refused is False
+    # 走 hybrid 完整管道（非直出）才会触发兜底 lookup
+    assert store.lookup_codes == ["F1"]
+    assert store.bm25_queries == ["F1 电机过载怎么处理？"]
+    # 稠密/BM25 均空，最终引用完全来自精确码注入兜底
+    assert result.citations[0].unit_id == "siemens-v20-f1"
+
+
+@pytest.mark.anyio
 async def test_grounded_query_service_records_query_trace() -> None:
     unit = _prose_unit()
     recorder = FakeTraceRecorder()
