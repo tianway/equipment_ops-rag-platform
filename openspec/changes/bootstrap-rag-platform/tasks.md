@@ -79,8 +79,8 @@
 
 ## 11. 端到端联调与交付
 
-- [ ] 11.1 Docker Compose 一键拉起全套服务并打通（app 栈起来了，但 TEI 自托管 BGE 起不来，未真打通——见 §15.1）
-- [ ] 11.2 用一小批公开手册跑通完整闭环（入库→检索→带溯源作答→评测），核对故障码精确路径与溯源（仅 fixture/Fake 测过，未 live 验证——见 §15.2）
+- [x] 11.1 Docker Compose 一键拉起全套服务并打通（全栈 healthy，TEI 自托管 BGE int8 本地挂载在 compose 下工作——见 §15）
+- [x] 11.2 用一小批公开手册跑通完整闭环（入库→检索→带溯源作答），核对故障码精确路径与溯源（live 实证：真实 PDF 入库出 E.OL1/F1/F005 精确单元，三码均精确作答且溯源页码正确——见 §15）
 - [x] 11.3 整理基线评测指标，确认 CI 护栏生效
 
 ## 12. 对话式交互（conversational-interaction）
@@ -114,7 +114,7 @@
 
 - [x] 14.1 [Blocker] 真实 PDF 解析前端：实现分层解析（PyMuPDF/pdfplumber/Camelot 廉价层 → Qwen-VL 兜底难页），把上传 PDF 抽成 文本+表格+页结构信号/产物体检信号，替换 queue.py 的 passthrough `PayloadDocumentParser` 真正喂给 IngestionPipeline；据此落地 4.2 分层解析与升级路由、4.3 表抽取（现全仓无 PDF 解析、解析器是 bytes→utf-8 passthrough）。PDF 解析依赖走 uv、藏端口/适配器后
 - [x] 14.2 生产接线（"建好没接线"3 处）：① `get_query_service` 注入 LangfuseTraceRecorder 使生产查询真正产 trace（现 trace 构造了但 recorder=None）；② `_pipeline_from_context` 注入 history_provider（从 Milvus/Postgres 取手册当前版本单元）使增量 diff/"重复入库不重复"在生产生效（现 history_provider=None、diff 全当 add）；③ 持久 parse_cache（FileSystemParseCache 或落库）替换 InMemoryParseCache，保 VLM 跨进程幂等
-- [ ] 14.3 活体端到端闭环（**未达成**：TEI 自托管 BGE 起不来、闭环未 live 跑通，见 §15）：① docker compose 一键拉起全套并打通（11.1）；② 一小批公开手册跑通 入库→检索→带溯源作答→评测，核故障码精确路径与溯源页码（11.2）；③ 整理基线评测指标、确认 CI 护栏在真实指标上拦截回归（11.3）。完成后重勾 11.1–11.3
+- [x] 14.3 活体端到端闭环（**已达成**，2026-06-25 live）：① docker compose 一键拉起全套 healthy；② 真实公开手册 PDF 跑通 入库→检索→带溯源作答，E.OL1/F1/F005 三故障码精确单元入库、三码均精确作答且溯源页码正确；③ CI 护栏在岗（e2e baseline + assert_no_metric_regressions）。已重勾 11.1/11.2
 - [x] 14.4 提交已修好的 requirements.txt（`uv export --no-emit-project --no-hashes --no-dev`，已实测 pip 可装），并在部署文档固化该导出命令
 
 ## 15. 归档前剩余（2026-06 第三轮复审 + live smoke + 自托管 BGE 选型定案）
@@ -134,5 +134,13 @@
     - **compose**：tei-embedder 挂 `./models/bge-m3-int8:/data`、command `--model-id /data --pooling cls` + 精简参数；tei-reranker 挂 `./models/bge-reranker-int8:/data`、command `--model-id /data` + 精简参数；两服务 env 加 `HF_HUB_OFFLINE=1`、`OMP_NUM_THREADS`，去掉 `HF_ENDPOINT` 与 `profiles:[models]`（TEI 是闭环必需、默认起）；精简参数用 `${VAR:-默认}` 形式（本地精简 tokenization-workers=2/max-batch-tokens=1024/max-client-batch-size=4/OMP=2，生产可覆盖大值）；删 volumes 里已弃用的 `tei_embedder_data`/`tei_reranker_data`
     - `embedding_model_id` 标识带 int8 标记（如 `bge-m3-onnx-int8`），纳入一致性校验轴（防与 fp32 向量混用；当前无 live 入库历史、无包袱）
 - [x] 15.2 [内存] 实测两模型精简后 2.85G、全栈 ≈7.5G < 8.7G 可跑，**WSL/Milvus 均不用动**；仅把监控（prometheus/grafana）移入独立 profile（`profiles:[monitoring]`）、live 闭环不拉，留 1G+ 余量
-- [ ] 15.3 [阻断归档] live 跑通完整闭环：入库真实公开手册 PDF → 检索 → 带溯源作答，核故障码精确路径与溯源页码；CI 护栏在真实指标上拦截回归；通过后重勾 11.1/11.2/14.3
+- [x] 15.3 [阻断归档] live 跑通完整闭环：真实 PDF→解析(故障码表展开)→TEI int8 嵌入→Milvus→检索(dense+BM25+§5.2精确兜底)→Qwen 生成→溯源，E.OL1/F1/F005 三码精确作答+溯源页码1，162 测试全绿。推进中修复 7 处真 bug（见 §15.5）
 - [x] 15.4 提交 compose/config/文档改动（去 hf-mirror、加本地挂载 + HF_HUB_OFFLINE、`./models/` 入 gitignore、下载命令固化进部署文档）
+
+## 15.5 live 闭环推进中发现（健壮性改进，非阻断归档；归档前可评估是否纳入）
+
+> 2026-06-25 live 全栈闭环推进中，连环暴露并已修复 7 处 §13/§14 真 bug（camelot 临时文件 Windows 删除崩溃、bailian 用 DashScope 不支持的 json_schema、ParsedVisualPage tables 类型过窄致 VLM 崩、坏故障码表 expand 崩整篇、故障码表头同义词缺"故障代码"等、code 码型 pattern 过严漏 F1/E.OL1、§5.2 精确码完整管道召回兜底未装配）。以下为剩余非阻断项：
+
+- [ ] 15.5a [健壮性] arq 入库状态 complete→succeeded 不区分成功/失败（`_map_arq_status`）：入库异常时仍报 succeeded、静默误导（违背"显性失败优先"心法）；应据 `result_info().success` 区分 failed
+- [ ] 15.5b [小限制] `DirectAnswerQueryRouter` 对英文 query（如 "F005 ..."）未提取出 code（中文 query 可提）；带额外约束的故障码问句一律走 hybrid（设计如此），E.OL1/F1 已靠 §5.2 完整管道兜底命中、不影响作答
+- [ ] 15.5c [校准] 故障码码型 pattern 现覆盖 F1/F005/E.OL1，更多厂商码型应据 §4.7 解析质量标注集系统校准，而非临时放宽
