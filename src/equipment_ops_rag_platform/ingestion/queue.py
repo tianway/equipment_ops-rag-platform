@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Mapping, Sequence
 from enum import StrEnum
 from typing import Annotated, Protocol
@@ -389,7 +390,14 @@ def _build_retrieval_units(
     for table in _merge_table_fragments(parsed.tables):
         table_type = classify_table(table)
         if table_type is TableType.fault_code:
-            expansion = expand_fault_code_table(table)
+            try:
+                expansion = expand_fault_code_table(table)
+            except ValueError:
+                # 被判为故障码表但缺规范 code 列（常见于 VLM 噪声表），跳过该表、不阻断整篇入库
+                logging.getLogger(__name__).warning(
+                    "跳过无法展开的故障码表 table_id=%s", table.table_id
+                )
+                continue
             units.extend(
                 _fault_record_unit(
                     record,
