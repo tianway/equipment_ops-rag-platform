@@ -18,6 +18,7 @@ from equipment_ops_rag_platform.domain import (
     UnitType,
     VersionTriple,
 )
+from equipment_ops_rag_platform.faq import FAQSourceInvalidator
 from equipment_ops_rag_platform.ingestion.chunking import chunk_prose_section
 from equipment_ops_rag_platform.ingestion.diffing import DiffAction, UnitDiffPlan, diff_units
 from equipment_ops_rag_platform.ingestion.parse_cache import (
@@ -45,6 +46,7 @@ from equipment_ops_rag_platform.model_serving.ports import Embedder, VisionParse
 from equipment_ops_rag_platform.model_serving.types import ParsedVisualPage
 from equipment_ops_rag_platform.observability.metrics import increment_ingestion_queue_depth
 from equipment_ops_rag_platform.storage.milvus import MilvusManualUnitStore
+from equipment_ops_rag_platform.storage.postgres import PostgresFAQSourceInvalidator
 
 
 class IngestionJobStatus(StrEnum):
@@ -187,6 +189,7 @@ class IngestionPipeline:
         embedder: Embedder,
         store: MilvusManualUnitStore,
         history_provider: UnitHistoryProvider | None = None,
+        faq_invalidator: FAQSourceInvalidator | None = None,
         parser_version: str = "bootstrap-v1",
     ) -> None:
         self._parser = parser
@@ -195,6 +198,7 @@ class IngestionPipeline:
         self._embedder = embedder
         self._store = store
         self._history_provider = history_provider
+        self._faq_invalidator = faq_invalidator
         self._parser_version = parser_version
 
     async def run(self, payload: Mapping[str, object]) -> dict[str, object]:
@@ -237,6 +241,12 @@ class IngestionPipeline:
             current_units=current_units,
             current_embedding_model_id=versions.embedding_model_id,
         )
+        invalidated_faqs = await self._invalidate_stale_faqs(
+            tenant_id=tenant_id,
+            manual_version=manual_version,
+            previous_units=previous_units,
+            diff_plan=diff_plan,
+        )
         units_to_embed = tuple(item.unit for item in (*diff_plan.add, *diff_plan.reembed))
         vectors = await self._embed_units(units_to_embed)
         upserted = self._store.upsert_units(units_to_embed, vectors)
@@ -250,12 +260,37 @@ class IngestionPipeline:
             "document_id": document_id,
             "parse": _parse_result(before_decision, after_decision),
             "diff": _diff_counts(diff_plan),
+            "faqs": {"review_required": invalidated_faqs},
             "units": {
                 "total": len(current_units),
                 "embedded": len(units_to_embed),
                 "upserted": upserted,
             },
         }
+
+    async def _invalidate_stale_faqs(
+        self,
+        *,
+        tenant_id: str,
+        manual_version: str,
+        previous_units: tuple[RetrievalUnit, ...],
+        diff_plan: UnitDiffPlan,
+    ) -> int:
+        superseded_ids = [
+            item.previous_unit_id or item.unit.unit_id for item in diff_plan.supersede
+        ]
+        if any(unit.versions.source_manual_version != manual_version for unit in previous_units):
+            superseded_ids.extend(unit.unit_id for unit in previous_units)
+        source_unit_ids = tuple(dict.fromkeys(superseded_ids))
+        if not source_unit_ids:
+            return 0
+        if self._faq_invalidator is None:
+            raise RuntimeError("FAQ source invalidator is required before replacing manual units")
+        return await self._faq_invalidator.mark_review_required(
+            tenant_id=tenant_id,
+            source_unit_ids=source_unit_ids,
+            actor_id="ingestion-worker",
+        )
 
     def _cache_visual_pages(
         self,
@@ -317,6 +352,9 @@ def _pipeline_from_context(ctx: Mapping[str, object]) -> IngestionPipeline:
     store = MilvusManualUnitStore(uri=settings.milvus_uri)
     vision_parser = _optional_vision_parser(settings, ctx, parse_cache=parse_cache)
     parse_router = ParseRouter(vision_available=vision_parser is not None)
+    faq_invalidator = (
+        PostgresFAQSourceInvalidator(ctx.get("postgres_pool")) if "postgres_pool" in ctx else None
+    )
 
     from equipment_ops_rag_platform.ingestion.pdf_parsing import PdfDocumentParser
 
@@ -330,6 +368,7 @@ def _pipeline_from_context(ctx: Mapping[str, object]) -> IngestionPipeline:
         embedder=create_embedder(settings),
         store=store,
         history_provider=MilvusCurrentUnitHistoryProvider(store),
+        faq_invalidator=faq_invalidator,
         parser_version="pdf-layered-v1",
     )
 

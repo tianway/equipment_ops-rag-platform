@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from equipment_ops_rag_platform.model_serving.ports import ChatLLM
 from equipment_ops_rag_platform.model_serving.types import ChatMessage, ChatRole
-from equipment_ops_rag_platform.retrieval.query_routing import DirectAnswerQueryRouter
+from equipment_ops_rag_platform.retrieval.query_routing import FaultCodeQueryRouter
 
 
 class ConversationRole(StrEnum):
@@ -35,7 +35,7 @@ class ContextAwareQueryRewriter:
 
     def __init__(self, llm: ChatLLM | None = None) -> None:
         self._llm = llm
-        self._router = DirectAnswerQueryRouter()
+        self._router = FaultCodeQueryRouter()
 
     async def rewrite(
         self,

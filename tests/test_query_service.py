@@ -1,7 +1,18 @@
+from datetime import UTC, datetime
+from uuid import UUID
+
 import pytest
 
 from equipment_ops_rag_platform.conversation import QueryRewriteResult
 from equipment_ops_rag_platform.core.config import Settings
+from equipment_ops_rag_platform.faq import (
+    FAQMatch,
+    FAQMatchReason,
+    FAQRecord,
+    FAQSource,
+    FAQStatus,
+    normalize_faq_question,
+)
 from equipment_ops_rag_platform.model_serving.types import (
     EmbeddingBatch,
     GroundednessJudgement,
@@ -27,6 +38,73 @@ async def test_grounded_query_service_answers_exact_fault_code_with_citation() -
     assert "F1：过电流" in result.answer
     assert result.citations[0].unit_id == "siemens-v20-f1"
     assert result.citations[0].page_numbers == (393,)
+
+
+@pytest.mark.anyio
+async def test_grounded_query_service_answers_exact_faq_before_fault_routing() -> None:
+    canonical = _faq_record()
+    matched = canonical.model_copy(
+        update={
+            "id": UUID("00000000-0000-0000-0000-000000000012"),
+            "question": "E01 是什么",
+            "normalized_question": normalize_faq_question("E01 是什么"),
+            "canonical_faq_id": canonical.id,
+            "answer": None,
+            "manual_id": None,
+            "manual_version": None,
+            "sources": (),
+        }
+    )
+    store = FakeStore(fault_units=(_fault_unit(),))
+    recorder = FakeTraceRecorder()
+    service = GroundedQueryService(
+        store=store,
+        faq_matcher=FakeFAQMatcher(
+            FAQMatch(
+                reason=FAQMatchReason.exact_question,
+                matched=matched,
+                canonical=canonical,
+            )
+        ),
+        trace_recorder=recorder,
+    )
+
+    result = await service.answer_query(
+        tenant_id="tenant-1",
+        user_id="user-1",
+        query="E01 是什么？",
+        manual_id="siemens-v20",
+    )
+
+    assert result.answer == "E01 表示过流，请先检查负载。"
+    assert result.citations[0].unit_id == "siemens-v20-e01"
+    assert store.lookup_codes == []
+    trace = recorder.traces[0]
+    assert trace.metadata["route"] == "direct_faq"
+    assert trace.metadata["matched_faq_id"] == str(matched.id)
+    assert trace.metadata["canonical_faq_id"] == str(canonical.id)
+    assert trace.metadata["canonical_revision"] == 3
+
+
+@pytest.mark.anyio
+async def test_grounded_query_service_falls_back_when_faq_storage_is_unavailable() -> None:
+    store = FakeStore(fault_units=(_fault_unit(),))
+    recorder = FakeTraceRecorder()
+    service = GroundedQueryService(
+        store=store,
+        faq_matcher=FakeFAQMatcher(FAQMatch(reason=FAQMatchReason.storage_unavailable)),
+        trace_recorder=recorder,
+    )
+
+    result = await service.answer_query(
+        tenant_id="tenant-1",
+        user_id="user-1",
+        query="F1 故障怎么处理？",
+    )
+
+    assert result.refused is False
+    assert store.lookup_codes == ["F1"]
+    assert recorder.traces[0].metadata["faq_fallback_reason"] == "storage_unavailable"
 
 
 def test_get_query_service_injects_langfuse_trace_recorder(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -282,6 +360,16 @@ class FakeRewriter:
         )
 
 
+class FakeFAQMatcher:
+    def __init__(self, result: FAQMatch) -> None:
+        self.result = result
+        self.calls: list[dict[str, object]] = []
+
+    async def match(self, **kwargs: object) -> FAQMatch:
+        self.calls.append(kwargs)
+        return self.result
+
+
 class FakeEmbedder:
     async def embed_texts(self, texts):
         return EmbeddingBatch(model_id="BAAI/bge-m3", vectors=[[0.1, 0.2, 0.3] for _ in texts])
@@ -368,4 +456,33 @@ def _prose_unit() -> MilvusRetrievedUnit:
         source_metadata={"page_numbers": [381]},
         embedding_model_id="BAAI/bge-m3",
         parser_version="public-smoke",
+    )
+
+
+def _faq_record() -> FAQRecord:
+    now = datetime(2026, 7, 13, tzinfo=UTC)
+    return FAQRecord(
+        id=UUID("00000000-0000-0000-0000-000000000011"),
+        tenant_id="tenant-1",
+        question="E01故障是什么",
+        normalized_question=normalize_faq_question("E01故障是什么"),
+        answer="E01 表示过流，请先检查负载。",
+        status=FAQStatus.published,
+        manual_id="siemens-v20",
+        manual_version="2026-public-smoke",
+        sources=(
+            FAQSource(
+                unit_id="siemens-v20-e01",
+                page_numbers=(390,),
+                manual_id="siemens-v20",
+                manual_version="2026-public-smoke",
+            ),
+        ),
+        revision=3,
+        created_by="admin-1",
+        updated_by="admin-1",
+        published_by="admin-1",
+        created_at=now,
+        updated_at=now,
+        published_at=now,
     )

@@ -4,7 +4,6 @@ from equipment_ops_rag_platform.retrieval.context_expansion import (
 )
 from equipment_ops_rag_platform.retrieval.query_routing import (
     DirectAnswerQueryRouter,
-    FAQEntry,
     FaultCodeQueryRouter,
     QueryRoute,
     QueryRouteDecision,
@@ -27,7 +26,6 @@ from equipment_ops_rag_platform.retrieval.rrf import (
 __all__ = [
     "DirectAnswerQueryRouter",
     "ExpandedContextHit",
-    "FAQEntry",
     "FaultCodeQueryRouter",
     "FusedRecallHit",
     "FusionStrategy",

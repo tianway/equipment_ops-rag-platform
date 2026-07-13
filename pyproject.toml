@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.11"
 dependencies = [
     "arq>=0.28.0",
+    "asyncpg>=0.31,<1",
     "camelot-py>=2.0.0",
     "fastapi[standard]>=0.115.0",
     "gradio>=6.19.0",
