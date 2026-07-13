@@ -11,7 +11,7 @@
 - 保留现有知识问答 API，并将故障码查询、混合检索、引用与溯源能力暴露为 Agent 可复用的结构化知识工具。
 - 新增工厂资产上下文，一台资产在 V1 绑定一本主维修手册；运行时通过前置变更的版本真源解析当前版本，并复用统一范围执行知识查询。
 - 使用 LangGraph 构建按场景划分的点检 Agent 与异常处置 Agent，支持持久化状态、人工补充信息、断点恢复和显式场景交接。
-- 使用 LangChain 适配 Qwen、结构化输出和工具调用，不用通用 Supervisor、Agent 群聊或自由规划替代确定性业务流程。
+- 使用共享的 LangChain `ChatQwen` 适配层统一 Qwen 调用、结构化输出和工具调用，并复用到现有 RAG 的答案生成、查询改写和散文 groundedness 判断；不用通用 Supervisor、Agent 群聊或自由规划替代确定性业务流程。
 - 将既有多任务 BERT 模型作为外部故障分诊工具，同时输出故障大类、P0-P3 风险等级和候选处理部门；低置信度或规则冲突时保守转设备管理部门。
 - 新增结构化点检、异常事实和维修工单数据，并由异常处置 Agent 自动补全工单、按粗粒度部门规则分发和跟踪恢复验证。
 - 新增 Agent 运行、场景转移、工具调用、人工确认、BERT 分诊、RAG 证据和工单分发追踪与评测。
@@ -34,8 +34,8 @@
 
 ## Impact
 
-- 新增 Agent、资产、点检、异常和工单领域模块及 API；现有 `/query` 行为保持兼容。
-- PostgreSQL 新增资产、点检模板与结果、异常事实、工单及 Agent checkpoint 相关存储；Milvus schema 和查询过滤直接复用 `harden-rag-retrieval-scope`，来源准确的知识单元与解析质量门直接复用 `upgrade-offline-ingestion-with-mineru`，本变更不再修改这两条 RAG 底层链路。
-- 新增 LangChain、LangGraph、Qwen LangChain 适配和持久化 checkpoint 依赖，并继续通过项目端口隔离具体模型与框架。
+- 新增 Agent、资产、点检、异常和工单领域模块及 API；现有 `/query` 的请求响应、直接故障码路径、召回门槛、引用与溯源安全行为保持兼容。
+- PostgreSQL 新增资产、点检模板与结果、异常事实、工单及 Agent checkpoint 相关存储；Milvus schema、路由、检索、重排、召回门槛、引用与溯源继续复用既有实现，本变更只统一 Qwen 模型调用适配，不修改这些 RAG 底层规则。
+- 新增并锁定 LangChain、LangGraph、`langchain-qwq` 和持久化 checkpoint 依赖，通过项目端口隔离具体模型与框架；LangChain 消息、Document 和 Runnable 类型不进入 RAG/Agent 领域模型。
 - 通过现有 `httpx` 和 `FaultTriageClassifier` 端口调用独立 BERT 推理服务，避免在主 API 进程直接加载 PyTorch；BERT 服务需恢复或重新训练可复现 checkpoint 后才能进行真实联调。
 - Langfuse 继续作为统一可观测平台，不额外引入 LangSmith、Kafka、知识图谱或新的向量数据库。

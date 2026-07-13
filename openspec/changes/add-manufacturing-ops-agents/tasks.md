@@ -5,11 +5,14 @@
 
 ## 1. 框架依赖与边界
 
-- [ ] 1.1 用项目现有 `uv` 方式加入并锁定兼容的 LangChain、LangGraph、PostgreSQL checkpointer 与 Qwen 适配依赖，导出既有 requirements 文件并完成最小导入冒烟测试
-- [ ] 1.2 新增 `AgentChatModel` 端口和 Qwen/LangChain 适配器，以契约测试验证工具调用、结构化输出、超时和非法输出处理
-- [ ] 1.3 增加 Agent 总开关、自动部门分发开关、BERT 地址与超时、置信度阈值、诊断最大轮次等配置及启动校验
-- [ ] 1.4 按现有分层风格建立资产、Agent、点检、异常和工单模块，只定义清晰装配点，不改写现有 RAG 实现
-- [ ] 1.5 定义共享的运行标识、状态枚举、幂等键和错误类型，并为序列化与非法状态转换补单元测试
+- [ ] 1.1 用项目现有 `uv` 方式加入并锁定兼容的 LangChain、LangGraph、PostgreSQL checkpointer 与 `langchain-qwq`，导出既有 requirements 文件并完成最小导入冒烟测试
+- [ ] 1.2 在基础设施层实现共享 `ChatQwen` 工厂与适配器，使其通过项目既有/新增端口返回项目 Pydantic 模型，禁止 LangChain 消息、Document 或 Runnable 类型进入 RAG/Agent 领域层
+- [ ] 1.3 针对实际百炼兼容端点契约测试 `json_mode` 与 `function_calling`，覆盖中文结构化字段、异步调用、超时、非法输出和最多总计两次尝试；锁定通过测试的版本与单一输出方法，不默认依赖 `json_schema`
+- [ ] 1.4 将现有 RAG 的答案生成、查询改写和散文 groundedness 三个模型调用点迁移到共享适配器，直接复用既有 `GeneratedAnswer`、`QueryRewriteResult` 和 `GroundednessJudgement`；保持直接故障码、检索、召回门槛、引用与 provenance 逻辑不变并补兼容回归
+- [ ] 1.5 新增 `AgentChatModel` 薄端口，在共享 Qwen 适配器上验证 Agent 工具调用、结构化输出、超时和非法输出处理
+- [ ] 1.6 增加 Agent 总开关、自动部门分发开关、BERT 地址与超时、置信度阈值、诊断最大轮次等配置及启动校验
+- [ ] 1.7 按现有分层风格建立资产、Agent、点检、异常和工单模块，只定义清晰装配点，不改写现有 RAG 检索与安全规则
+- [ ] 1.8 定义共享的运行标识、状态枚举、幂等键和错误类型，并为序列化与非法状态转换补单元测试
 
 ## 2. 资产上下文与手册范围检索
 
@@ -79,7 +82,7 @@
 - [ ] 9.1 扩展现有 Langfuse recorder，记录 Agent 节点、工具调用、interrupt/恢复、BERT 版本与置信度、证据、规则和部门路由，过滤密钥与非必要敏感原文
 - [ ] 9.2 实现点检交接、BERT 三任务、部门路由、工单完整率、重复副作用、证据拦截、高风险确认、恢复闭环和任务成功率指标
 - [ ] 9.3 建立带数据集、模型、规则和映射版本的离线场景评测集，并保存错误样本以支持面试演示和后续调优
-- [ ] 9.4 完成正常点检、点检转异常并派单、低置信度兜底、高风险人工确认、中断重启恢复、重复请求和跨手册隔离的端到端测试
+- [ ] 9.4 完成现有 `/query` 普通问答、查询改写、直接故障码、引用/provenance 失败关闭，以及正常点检、点检转异常并派单、低置信度兜底、高风险人工确认、中断重启恢复、重复请求和跨手册隔离的端到端测试
 - [ ] 9.5 运行 Ruff、聚焦 pytest 与完整 pytest，修复本变更新增的静态检查和回归失败
 - [ ] 9.6 对部署配置执行 `docker compose config`、构建、启动健康检查、Agent 场景 smoke 和清理，记录任何依赖真实 BERT checkpoint 的验证边界
 - [ ] 9.7 运行 `openspec validate add-manufacturing-ops-agents --strict`，确认所有规格场景均有对应实现或自动化验证证据

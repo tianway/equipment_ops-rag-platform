@@ -32,7 +32,7 @@ Agent 同时依赖 `upgrade-offline-ingestion-with-mineru` 交付的：
 
 - 保持现有 `/query` 行为和可信问答链兼容，并为 Agent 提供结构化手册证据工具。
 - 用 LangGraph 实现点检和异常处置两个场景 Agent，支持状态持久化、人工中断恢复、有限循环和显式交接。
-- 用 LangChain 统一 Qwen、工具与结构化输出适配，不让框架侵入现有 RAG 核心。
+- 用共享 LangChain 适配层统一 Qwen、工具与结构化输出，并复用到现有 RAG 的答案生成、查询改写和散文 groundedness 判断，不让框架类型侵入领域核心。
 - 将资产绑定到一本主维修手册，并复用前置变更的当前版本解析与全链路范围检索。
 - 将 BERT 分诊、确定性安全规则、RAG 证据、Qwen 交互和部门路由组合为可解释工单闭环。
 - 自动填写工单并只分发到粗粒度责任部门；不分配具体维修人员。
@@ -46,7 +46,7 @@ Agent 同时依赖 `upgrade-offline-ingestion-with-mineru` 交付的：
 - 不做预测性维护、剩余寿命预测、复杂检修排程、备件优化或个人派单。
 - 不自动控制设备，也不由 Agent 最终决定停机、复产或高风险操作。
 - 不采用自由 Supervisor、Agent 群聊、辩论、动态 Agent 创建、知识图谱或新的消息总线。
-- 不用 LangChain 重写已经验证的 Milvus 检索、生成、引用与溯源核心。
+- 不用 LangChain 重写已经验证的 FAQ/故障码路由、Milvus 检索、RRF、重排、small-to-big、召回门槛、引用白名单与溯源规则；只替换 Qwen provider 调用、提示词装配、类型化输出和单次模型调用重试。
 
 ## Decisions
 
@@ -72,7 +72,13 @@ LangGraph checkpoint 保存节点执行位置、待补充问题和临时结果�
 
 ### 4. Qwen 通过 LangChain 适配，但继续藏在项目端口之后
 
-Agent 层使用官方 `ChatQwen`/LangChain 工具调用与 structured output 能力，并锁定兼容版本。由于该集成仍可能演进，新增 `AgentChatModel` 薄端口，业务图不直接导入 provider 类型。现有 RAG 生成与 groundedness 端口先保持不变，避免一次性重写已验证链路。
+使用一个共享的 `ChatQwen` 工厂和基础设施适配器统一百炼/Qwen 客户端、超时、提示词模板与结构化输出，但适配器必须实现项目端口并返回项目 Pydantic 模型。RAG 与 Agent 领域层不得依赖 LangChain 的 `AIMessage`、`Document` 或 `Runnable`；`AgentChatModel` 继续作为场景图使用的薄端口。
+
+现有 RAG 只迁移三个明确的模型调用点：答案生成返回既有 `GeneratedAnswer`，查询改写返回既有 `QueryRewriteResult`，散文证据判断返回既有 `GroundednessJudgement`。FAQ/故障码确定性路由、dense+BM25、RRF、重排、small-to-big、召回门槛以及 `validate_generated_answer_citations()`、`validate_answer_provenance()` 保持项目自定义实现；直接故障码命中仍绕过生成和 groundedness 模型调用。
+
+结构化输出落地前必须针对项目实际百炼兼容端点对 `json_mode` 与 `function_calling` 做契约测试，不预设其完整支持 `json_schema`；选择通过类型校验、中文字段、异步调用和错误处理测试的一种方式后锁定版本与方法。重试只包裹单次模型调用和结构化解析，最多总计两次尝试，不重跑检索、数据库写入或整条 LangGraph 节点。
+
+迁移利用既有端口做装配替换，不在生产中长期双跑两套答案。若兼容性回归未通过，可将装配切回现有 HTTP provider；任何适配器输出仍必须经过既有引用与 provenance 两道安全校验。
 
 ### 5. 从查询服务抽出结构化知识工具，而不是让 Agent 解析最终答案
 
@@ -153,7 +159,8 @@ Langfuse 继续作为统一追踪平台，新增 Agent run、场景转移、节�
 - [LLM 生成的点检项或工单字段可能遗漏/编造] → 点检项来自已审核模板，工单使用结构化 schema，技术字段必须有证据，无证据字段留空。
 - [interrupt 恢复导致副作用重复执行] → 所有业务写操作使用唯一键和幂等服务；中断前不执行不可重试的外部动作。
 - [自动部门分发误派] → 仅在置信度校准、映射唯一和规则无冲突时自动分发；其他情况统一进入设备管理部门。
-- [LangChain/Qwen 集成版本变化] → 锁定版本并通过 `AgentChatModel` 端口隔离，契约测试覆盖工具调用和结构化输出。
+- [LangChain/Qwen 集成仍处于演进期且百炼兼容端点能力可能不同] → 锁定 `langchain-qwq` 与结构化输出方法，通过项目端口隔离，并以真实端点契约测试覆盖 `json_mode`/`function_calling`、异步、超时、非法输出和有界重试。
+- [统一模型适配引入现有 `/query` 回归] → 只迁移三个模型调用点，保持直接故障码与检索/安全规则不变，运行 `/query`、查询改写、引用和 provenance 回归；失败时通过既有端口切回原 HTTP 装配。
 - [范围过大影响面试可讲性] → 按资产与知识底座、两个场景 Agent、评测三阶段实施，明确排除真实企业系统集成和设备控制。
 - [两项 RAG 前置变更延后 Agent 开发] → 先稳定证据生产、来源、检索范围和引用契约，避免 Agent state、工具和工单证据二次迁移。
 
@@ -161,13 +168,14 @@ Langfuse 继续作为统一追踪平台，新增 Agent run、场景转移、节�
 
 1. 先完成并归档 `harden-rag-retrieval-scope`，确认手册版本真源、V2 集合、统一范围、完整引用和跨手册回归全部通过。
 2. 再完成并归档 `upgrade-offline-ingestion-with-mineru`，确认真实来源、三类表格、异常视觉兜底和 47 页解析质量门全部通过。
-3. 增加资产表，将资产绑定到稳定 `manual_id`，并通过既有 `RetrievalScopeResolver` 解析当前版本。
-4. 在既有范围检索、来源准确单元与版本化引用之上抽出 Agent 结构化知识 tools，不修改底层解析和过滤规则。
-5. 增加业务表、LangGraph checkpoint 和显式场景 API，先在关闭自动分发的模式下运行。
-6. 接入点检 Agent 和异常处置 Agent，使用 fake BERT 端口完成确定性测试。
-7. 恢复或重新训练外部 BERT checkpoint，部署简单 `/predict` 服务并完成真实联调与阈值校准。
-8. 开启部门级自动分发，观察误派、低置信度和重复工单指标。
-9. 增加班组交接汇总、Agent 全链路追踪和端到端场景评测。
+3. 锁定 LangChain/Qwen 兼容版本和结构化输出方法，在既有端口后迁移 RAG 三个模型调用点并完成 `/query` 安全回归。
+4. 增加资产表，将资产绑定到稳定 `manual_id`，并通过既有 `RetrievalScopeResolver` 解析当前版本。
+5. 在既有范围检索、来源准确单元与版本化引用之上抽出 Agent 结构化知识 tools，不修改底层解析和过滤规则。
+6. 增加业务表、LangGraph checkpoint 和显式场景 API，先在关闭自动分发的模式下运行。
+7. 接入点检 Agent 和异常处置 Agent，使用 fake BERT 端口完成确定性测试。
+8. 恢复或重新训练外部 BERT checkpoint，部署简单 `/predict` 服务并完成真实联调与阈值校准。
+9. 开启部门级自动分发，观察误派、低置信度和重复工单指标。
+10. 增加班组交接汇总、Agent 全链路追踪和端到端场景评测。
 
 回滚时关闭 Agent 场景入口和自动分发开关，保留业务数据；现有 `/query` 与 RAG 入口继续工作。资产手册过滤属于安全收紧，不因 Agent 回滚而撤销。
 
@@ -175,4 +183,4 @@ Langfuse 继续作为统一追踪平台，新增 Agent run、场景转移、节�
 
 - 实现前需恢复或重新训练 BERT checkpoint，并确认推理服务的模型版本和置信度校准结果；这不改变端口契约。
 - 演示数据优先选择一条自动包装/装配产线及一本公开设备手册，最终资产名称和点检模板在实现阶段确定。
-- `ChatQwen` 与 checkpoint PostgreSQL 适配器的精确版本在依赖落地时依据官方兼容矩阵锁定。
+- `ChatQwen`、checkpoint PostgreSQL 适配器的精确版本，以及百炼端点采用 `json_mode` 还是 `function_calling`，在依赖落地时依据官方兼容信息和真实契约测试锁定。

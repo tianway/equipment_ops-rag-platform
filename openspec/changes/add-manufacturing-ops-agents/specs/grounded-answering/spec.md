@@ -1,5 +1,20 @@
 ## ADDED Requirements
 
+### Requirement: RAG 模型适配迁移保持现有安全契约
+现有 `/query` 将 Qwen 调用迁移到 LangChain 适配器后 SHALL 保持请求响应兼容，并继续执行既有召回门槛、引用校验和 provenance 校验。结构化输出解析只 MAY 在单次模型调用边界进行有界重试；达到上限仍不合法时 MUST 返回既有安全拒答或稳定错误，MUST NOT 将未校验文本作为答案。FAQ 与直接故障码的确定性路径 MUST NOT 因模型适配迁移而新增不必要的 LLM 调用。
+
+#### Scenario: 直接故障码继续绕过生成模型
+- **WHEN** 查询命中满足现有规则的直接故障码结果
+- **THEN** 系统按原确定性路径组装答案和引用，不调用 LangChain Qwen 生成或 groundedness 判断
+
+#### Scenario: 非法结构化输出有界失败
+- **WHEN** Qwen 在首次调用及一次重试后仍返回不符合目标 schema 的结果
+- **THEN** 系统返回既有安全拒答或稳定错误并记录适配失败，不跳过类型、引用或 provenance 校验
+
+#### Scenario: 普通生成答案仍经过两道证据校验
+- **WHEN** 普通知识问答通过 LangChain Qwen 适配器生成结构化答案
+- **THEN** 系统仍依次执行既有引用校验和 provenance 校验，任一失败时不输出未经验证的技术结论
+
 ### Requirement: Agent 技术内容必须绑定手册证据
 点检说明、异常处置建议和工单技术内容中的每条设备知识主张 SHALL 关联资产当前主维修手册内可验证的引用与溯源记录。系统 MUST 在内容进入工单或展示给用户前执行现有引用校验和 provenance 校验；校验失败的技术主张不得被作为确定结论使用。
 
