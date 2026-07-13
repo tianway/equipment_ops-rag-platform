@@ -1,6 +1,13 @@
 import pytest
 
 from equipment_ops_rag_platform.core.config import ModelProvider, Settings
+from equipment_ops_rag_platform.domain import (
+    RetrievalUnit,
+    SourceMetadata,
+    UnitType,
+    VersionTriple,
+)
+from equipment_ops_rag_platform.faq import FAQInvalidationError
 from equipment_ops_rag_platform.ingestion import queue as ingestion_queue_module
 from equipment_ops_rag_platform.ingestion.parse_cache import (
     FileSystemParseCache,
@@ -65,6 +72,64 @@ async def test_ingest_document_runs_full_pipeline_and_writes_tenant_units() -> N
     assert cached.text == "视觉解析页"
 
 
+@pytest.mark.anyio
+async def test_pipeline_invalidates_faqs_before_switching_manual_version() -> None:
+    events: list[str] = []
+    store = FakeUnitStore(events=events)
+    invalidator = FakeFAQInvalidator(events=events)
+    pipeline = IngestionPipeline(
+        parser=FakeParser(),
+        parse_router=ParseRouter(vision_available=True),
+        parse_cache=InMemoryParseCache(),
+        embedder=FakeEmbedder(),
+        store=store,
+        history_provider=FakeHistoryProvider((_previous_unit(),)),
+        faq_invalidator=invalidator,
+    )
+
+    result = await pipeline.run(
+        {
+            "tenant_id": "tenant-1",
+            "filename": "manual.pdf",
+            "content_hash": "new-version-hash",
+            "manual_id": "manual-1",
+            "manual_version": "v2",
+        }
+    )
+
+    assert invalidator.source_unit_ids == ("manual-1:old-unit",)
+    assert result["faqs"] == {"review_required": 1}
+    assert events[0] == "invalidate"
+    assert "upsert" in events
+
+
+@pytest.mark.anyio
+async def test_pipeline_aborts_before_upsert_when_faq_invalidation_fails() -> None:
+    store = FakeUnitStore()
+    pipeline = IngestionPipeline(
+        parser=FakeParser(),
+        parse_router=ParseRouter(vision_available=True),
+        parse_cache=InMemoryParseCache(),
+        embedder=FakeEmbedder(),
+        store=store,
+        history_provider=FakeHistoryProvider((_previous_unit(),)),
+        faq_invalidator=FakeFAQInvalidator(error=True),
+    )
+
+    with pytest.raises(FAQInvalidationError):
+        await pipeline.run(
+            {
+                "tenant_id": "tenant-1",
+                "filename": "manual.pdf",
+                "content_hash": "new-version-hash",
+                "manual_id": "manual-1",
+                "manual_version": "v2",
+            }
+        )
+
+    assert store.units == ()
+
+
 def test_pipeline_from_context_uses_persistent_cache_and_history_provider(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
@@ -127,11 +192,14 @@ class FakeEmbedder:
 
 
 class FakeUnitStore:
-    def __init__(self) -> None:
+    def __init__(self, *, events: list[str] | None = None) -> None:
         self.units = ()
         self.vectors = ()
+        self.events = events
 
     def upsert_units(self, units, dense_vectors) -> int:
+        if self.events is not None:
+            self.events.append("upsert")
         self.units = tuple(units)
         self.vectors = tuple(tuple(vector) for vector in dense_vectors)
         return len(self.units)
@@ -143,3 +211,52 @@ class FakeUnitStoreFactory(FakeUnitStore):
 
     def list_current_units(self, *, tenant_id: str, manual_id: str):
         return ()
+
+
+class FakeHistoryProvider:
+    def __init__(self, units: tuple[RetrievalUnit, ...]) -> None:
+        self.units = units
+
+    def previous_units(self, *, tenant_id: str, manual_id: str) -> tuple[RetrievalUnit, ...]:
+        return self.units
+
+
+class FakeFAQInvalidator:
+    def __init__(self, *, events: list[str] | None = None, error: bool = False) -> None:
+        self.events = events
+        self.error = error
+        self.source_unit_ids: tuple[str, ...] = ()
+
+    async def mark_review_required(
+        self,
+        *,
+        tenant_id: str,
+        source_unit_ids: tuple[str, ...],
+        actor_id: str,
+    ) -> int:
+        if self.events is not None:
+            self.events.append("invalidate")
+        if self.error:
+            raise FAQInvalidationError("failed")
+        self.source_unit_ids = source_unit_ids
+        return 1
+
+
+def _previous_unit() -> RetrievalUnit:
+    return RetrievalUnit(
+        unit_id="manual-1:old-unit",
+        tenant_id="tenant-1",
+        manual_id="manual-1",
+        unit_type=UnitType.prose,
+        text="旧版内容",
+        source=SourceMetadata(
+            document_id="document-v1",
+            source_filename="manual-v1.pdf",
+            page_numbers=(1,),
+        ),
+        versions=VersionTriple(
+            source_manual_version="v1",
+            parser_version="v1",
+            embedding_model_id="BAAI/bge-m3",
+        ),
+    )

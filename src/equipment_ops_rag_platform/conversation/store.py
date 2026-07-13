@@ -1,8 +1,7 @@
-from typing import Protocol
-
 from pydantic import BaseModel
 
 from equipment_ops_rag_platform.conversation.rewrite import ConversationRole, ConversationTurn
+from equipment_ops_rag_platform.storage.postgres import AsyncPostgresConnection
 
 
 class ConversationSessionKey(BaseModel, frozen=True):
@@ -20,17 +19,6 @@ class ConversationSnapshot(BaseModel):
     key: ConversationSessionKey
     recent_turns: tuple[StoredConversationTurn, ...] = ()
     entity_ledger_summary: str = ""
-
-
-class AsyncPostgresConnection(Protocol):
-    async def fetchval(self, query: str, *args: object) -> object:
-        """Return a single value from a SQL query."""
-
-    async def fetch(self, query: str, *args: object) -> list[object]:
-        """Return rows from a SQL query."""
-
-    async def execute(self, query: str, *args: object) -> object:
-        """Execute a SQL statement."""
 
 
 class PostgresConversationStore:

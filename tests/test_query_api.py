@@ -28,6 +28,7 @@ class FakeQueryService:
         user_id: str,
         query: str,
         history: tuple = (),
+        manual_id: str | None = None,
     ) -> QueryResult:
         self.calls.append(
             {
@@ -35,6 +36,7 @@ class FakeQueryService:
                 "user_id": user_id,
                 "query": query,
                 "history_size": str(len(history)),
+                "manual_id": manual_id or "",
             }
         )
         return QueryResult(
@@ -107,7 +109,13 @@ def test_query_endpoint_returns_answer_with_citations() -> None:
         "citations": [{"unit_id": "fault-e05", "page_numbers": [15]}],
     }
     assert service.calls == [
-        {"tenant_id": "tenant-1", "user_id": "user-1", "query": "E05 是什么", "history_size": "0"}
+        {
+            "tenant_id": "tenant-1",
+            "user_id": "user-1",
+            "query": "E05 是什么",
+            "history_size": "0",
+            "manual_id": "",
+        }
     ]
 
 
@@ -131,6 +139,22 @@ def test_query_endpoint_passes_optional_history() -> None:
 
     assert response.status_code == 200
     assert service.calls[0]["history_size"] == "2"
+
+
+def test_query_endpoint_passes_optional_manual_id() -> None:
+    app = _test_app()
+    service = FakeQueryService()
+    app.dependency_overrides[get_query_service] = lambda: service
+    client = TestClient(app)
+
+    response = client.post(
+        "/query",
+        headers=_auth_headers(),
+        json={"query": "如何复位？", "manual_id": "siemens-v20"},
+    )
+
+    assert response.status_code == 200
+    assert service.calls[0]["manual_id"] == "siemens-v20"
 
 
 def test_query_endpoint_loads_and_persists_server_conversation_history() -> None:
@@ -194,9 +218,7 @@ def _auth_headers() -> dict[str, str]:
 
 def _test_app():
     app = create_app()
-    app.dependency_overrides[get_settings] = lambda: Settings(
-        auth_jwt_secret="dev-only-change-me"
-    )
+    app.dependency_overrides[get_settings] = lambda: Settings(auth_jwt_secret="dev-only-change-me")
     return app
 
 

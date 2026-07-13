@@ -22,6 +22,7 @@ from equipment_ops_rag_platform.core.config import (
     Settings,
     get_settings,
 )
+from equipment_ops_rag_platform.faq import FAQMatcher, FAQMatchReason
 from equipment_ops_rag_platform.model_serving import (
     create_chat_llm,
     create_embedder,
@@ -39,7 +40,7 @@ from equipment_ops_rag_platform.observability import (
     create_langfuse_trace_recorder,
 )
 from equipment_ops_rag_platform.retrieval import (
-    DirectAnswerQueryRouter,
+    FaultCodeQueryRouter,
     FusionStrategy,
     QueryRoute,
     RecallChannel,
@@ -50,6 +51,11 @@ from equipment_ops_rag_platform.retrieval import (
 )
 from equipment_ops_rag_platform.storage.milvus import MilvusManualUnitStore
 from equipment_ops_rag_platform.storage.milvus.store import MilvusRetrievedUnit, MilvusSearchHit
+from equipment_ops_rag_platform.storage.postgres import (
+    AsyncPostgresConnection,
+    PostgresFAQRepository,
+    get_optional_postgres_connection,
+)
 
 
 class QueryCitation(BaseModel):
@@ -71,6 +77,7 @@ class QueryService(Protocol):
         user_id: str,
         query: str,
         history: tuple[ConversationTurn, ...] = (),
+        manual_id: str | None = None,
     ) -> QueryResult:
         """Answer a user query within a tenant scope."""
 
@@ -88,6 +95,7 @@ class SafeRefusalQueryService:
         user_id: str,
         query: str,
         history: tuple[ConversationTurn, ...] = (),
+        manual_id: str | None = None,
     ) -> QueryResult:
         return QueryResult(answer=REFUSAL_MESSAGE, refused=True)
 
@@ -102,9 +110,10 @@ class GroundedQueryService:
         llm: ChatLLM | None = None,
         answerability_gate: RecallThresholdGate | None = None,
         trace_recorder: QueryTraceRecorder | None = None,
-        router: DirectAnswerQueryRouter | None = None,
+        router: FaultCodeQueryRouter | None = None,
         rewriter: ContextAwareQueryRewriter | None = None,
         safety_firewall: ConversationSafetyFirewall | None = None,
+        faq_matcher: FAQMatcher | None = None,
         fusion_strategy: RetrievalFusionStrategy | FusionStrategy = RetrievalFusionStrategy.rrf,
         recall_limit: int = 20,
         fused_limit: int = 20,
@@ -116,9 +125,10 @@ class GroundedQueryService:
         self._llm = llm
         self._answerability_gate = answerability_gate or RecallThresholdGate()
         self._trace_recorder = trace_recorder
-        self._router = router or DirectAnswerQueryRouter()
+        self._router = router or FaultCodeQueryRouter()
         self._rewriter = rewriter or ContextAwareQueryRewriter()
         self._safety_firewall = safety_firewall or ConversationSafetyFirewall()
+        self._faq_matcher = faq_matcher
         self._fusion_strategy = FusionStrategy(fusion_strategy.value)
         self._recall_limit = recall_limit
         self._fused_limit = fused_limit
@@ -131,6 +141,7 @@ class GroundedQueryService:
         user_id: str,
         query: str,
         history: tuple[ConversationTurn, ...] = (),
+        manual_id: str | None = None,
     ) -> QueryResult:
         rewrite = await self._rewriter.rewrite(
             query=query,
@@ -150,12 +161,16 @@ class GroundedQueryService:
         )
         generation_input = self._safety_firewall.generation_input(rewrite.rewritten_query)
         self._safety_firewall.assert_generation_history_empty(generation_input)
-        decision = self._router.route(generation_input.query)
-        if decision.route is QueryRoute.direct_faq and decision.direct_answer:
-            result = QueryResult(answer=decision.direct_answer, refused=False)
-            trace.refusal = RefusalTrace(refused=False, reason="direct_faq")
+        faq_result = await self._answer_faq(
+            tenant_id=tenant_id,
+            query=generation_input.query,
+            manual_id=manual_id,
+            trace=trace,
+        )
+        if faq_result is not None:
             self._record_trace(trace)
-            return result
+            return faq_result
+        decision = self._router.route(generation_input.query)
         pipeline_fault_code = decision.fault_code
         if decision.route is QueryRoute.direct_fault_code and decision.fault_code:
             direct_answer = self._answer_fault_code(
@@ -181,6 +196,51 @@ class GroundedQueryService:
         )
         self._record_trace(trace)
         return result
+
+    async def _answer_faq(
+        self,
+        *,
+        tenant_id: str,
+        query: str,
+        manual_id: str | None,
+        trace: QueryTrace,
+    ) -> QueryResult | None:
+        if self._faq_matcher is None:
+            trace.metadata["faq_fallback_reason"] = "not_configured"
+            return None
+        match = await self._faq_matcher.match(
+            tenant_id=tenant_id,
+            query=query,
+            manual_id=manual_id,
+        )
+        if not match.is_match or match.matched is None or match.canonical is None:
+            trace.metadata["faq_fallback_reason"] = match.reason.value
+            return None
+        canonical = match.canonical
+        if canonical.answer is None:
+            trace.metadata["faq_fallback_reason"] = FAQMatchReason.invalid_relation.value
+            return None
+        trace.metadata.update(
+            {
+                "route": "direct_faq",
+                "matched_faq_id": str(match.matched.id),
+                "canonical_faq_id": str(canonical.id),
+                "canonical_revision": canonical.revision,
+                "faq_match_reason": match.reason.value,
+            }
+        )
+        trace.provenance = ProvenanceTrace(
+            supported_unit_ids=tuple(source.unit_id for source in canonical.sources)
+        )
+        trace.refusal = RefusalTrace(refused=False, reason="direct_faq")
+        return QueryResult(
+            answer=canonical.answer,
+            refused=False,
+            citations=tuple(
+                QueryCitation(unit_id=source.unit_id, page_numbers=source.page_numbers)
+                for source in canonical.sources
+            ),
+        )
 
     def _answer_fault_code(self, *, tenant_id: str, code: str) -> QueryResult | None:
         lookup = self._store.lookup_fault_code(tenant_id=tenant_id, code=code)
@@ -256,9 +316,7 @@ class GroundedQueryService:
         parent_units = self._store.get_units_by_ids(
             tenant_id=tenant_id,
             unit_ids=tuple(
-                hit.unit.parent_unit_id
-                for hit in reranked
-                if hit.unit.parent_unit_id is not None
+                hit.unit.parent_unit_id for hit in reranked if hit.unit.parent_unit_id is not None
             ),
         )
         contexts = expand_small_to_big(
@@ -327,21 +385,29 @@ class GroundedQueryService:
             self._trace_recorder.record_query_trace(trace)
 
 
-def get_query_service(settings: Annotated[Settings, Depends(get_settings)]) -> QueryService:
+def get_query_service(
+    settings: Annotated[Settings, Depends(get_settings)],
+    connection: Annotated[
+        AsyncPostgresConnection | None,
+        Depends(get_optional_postgres_connection),
+    ] = None,
+) -> QueryService:
     return GroundedQueryService(
         store=MilvusManualUnitStore(uri=settings.milvus_uri),
         embedder=create_embedder(settings),
         reranker=create_reranker(settings),
         llm=create_chat_llm(settings),
         trace_recorder=create_langfuse_trace_recorder(settings),
+        faq_matcher=(
+            FAQMatcher(PostgresFAQRepository(connection)) if connection is not None else None
+        ),
         fusion_strategy=settings.retrieval_fusion_strategy,
     )
 
 
 def _citations_for_units(units: tuple[MilvusRetrievedUnit, ...]) -> tuple[QueryCitation, ...]:
     return tuple(
-        QueryCitation(unit_id=unit.unit_id, page_numbers=_page_numbers(unit))
-        for unit in units
+        QueryCitation(unit_id=unit.unit_id, page_numbers=_page_numbers(unit)) for unit in units
     )
 
 
@@ -368,9 +434,7 @@ def _units_for_citations(
 ) -> tuple[MilvusRetrievedUnit, ...]:
     units_by_id = {unit.unit_id: unit for unit in units}
     return tuple(
-        units_by_id[unit_id]
-        for unit_id in dict.fromkeys(cited_unit_ids)
-        if unit_id in units_by_id
+        units_by_id[unit_id] for unit_id in dict.fromkeys(cited_unit_ids) if unit_id in units_by_id
     )
 
 

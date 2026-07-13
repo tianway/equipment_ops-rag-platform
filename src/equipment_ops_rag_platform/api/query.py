@@ -19,6 +19,7 @@ router = APIRouter(prefix="/query", tags=["query"])
 class QueryRequest(BaseModel):
     query: str = Field(min_length=1)
     session_id: str = Field(default="default", min_length=1)
+    manual_id: str | None = Field(default=None, min_length=1)
     history: tuple[ConversationTurn, ...] = ()
 
 
@@ -65,6 +66,7 @@ async def answer_query(
         user_id=principal.subject,
         query=request.query,
         history=history,
+        manual_id=request.manual_id,
     )
     if conversation_store is not None:
         await conversation_store.append_turn(

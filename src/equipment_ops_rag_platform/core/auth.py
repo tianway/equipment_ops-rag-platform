@@ -44,6 +44,11 @@ def require_principal(
     return AuthenticatedPrincipal(subject=subject, tenant_id=tenant_id, scopes=tuple(scopes))
 
 
+def require_scope(principal: AuthenticatedPrincipal, scope: str) -> None:
+    if scope not in principal.scopes:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+
+
 def _decode_hs256_jwt(token: str, secret: str) -> dict[str, object]:
     parts = token.split(".")
     if len(parts) != 3:

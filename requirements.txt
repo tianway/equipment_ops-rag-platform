@@ -16,6 +16,8 @@ arq==0.28.0
     # via equipment-ops-rag-platform
 async-timeout==5.0.1 ; python_full_version < '3.11.3'
     # via redis
+asyncpg==0.31.0
+    # via equipment-ops-rag-platform
 audioop-lts==0.2.2 ; python_full_version >= '3.13'
     # via gradio
 backoff==2.2.1
