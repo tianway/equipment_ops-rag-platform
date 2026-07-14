@@ -47,7 +47,7 @@ def test_default_ingestion_worker_has_bounded_resources_and_separate_queue() -> 
     assert settings.ingestion_job_timeout_seconds == 3600
     assert settings.vision_max_pages_per_job == 5
     assert settings.vision_max_calls_per_job == 5
-    assert settings.ingestion_parser_backend == "legacy"
+    assert settings.ingestion_parser_backend == "mineru"
 
 
 def test_env_example_and_compose_follow_single_env_file_plan() -> None:

@@ -20,6 +20,6 @@ jobs:
       - run: uv sync --dev --frozen
       - run: uv run ruff check .
       - run: uv run pytest tests/test_public_manual_e2e_smoke.py tests/test_evaluation_ci_guard.py tests/test_retrieval_scope.py tests/test_query_service.py
-      - run: uv run pytest tests/test_parse_quality_dataset.py tests/test_parse_evaluation.py tests/test_mineru_normalization.py tests/test_table_processing.py tests/test_ingestion_quality.py
+      - run: uv run pytest tests/test_parse_quality_dataset.py tests/test_parse_evaluation.py tests/test_real_parse_artifact.py tests/test_mineru_normalization.py tests/test_table_processing.py tests/test_ingestion_quality.py
       - run: echo "Real MinerU/Qwen evaluation NOT RUN in CI; requires pinned local models, the hash-pinned public manuals, and explicit credentials."
       - run: uv run pytest

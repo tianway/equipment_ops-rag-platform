@@ -1,11 +1,21 @@
 [
   {
-    "sample_id": "rockwell_520_qs_p16_startup_text",
+    "sample_id": "boneng_am_zh_2025_p9",
     "source": {
-      "vendor": "Rockwell Automation",
-      "manual_title": "PowerFlex 520-Series Adjustable Frequency AC Drive Quick Start",
-      "url": "https://literature.rockwellautomation.com/idc/groups/literature/documents/qs/520-qs001_-en-e.pdf",
-      "pdf_page": 16
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 9
     },
     "page_class": "clean_text",
     "expected_tier": "deterministic",
@@ -13,15 +23,190 @@
     "fault_table_present": false,
     "parameter_table_present": false,
     "expected_tables": [],
-    "rationale": "Startup procedure page with clear text and safety notes; cheap parser should preserve prose order."
+    "expected_source_page": 9,
+    "expected_block_types": [
+      "prose"
+    ],
+    "expected_text_anchors": [
+      "调试",
+      "操作面板"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   },
   {
-    "sample_id": "rockwell_520_qs_p30_fault_codes_start",
+    "sample_id": "boneng_am_zh_2025_p10",
     "source": {
-      "vendor": "Rockwell Automation",
-      "manual_title": "PowerFlex 520-Series Adjustable Frequency AC Drive Quick Start",
-      "url": "https://literature.rockwellautomation.com/idc/groups/literature/documents/qs/520-qs001_-en-e.pdf",
-      "pdf_page": 30
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 10
+    },
+    "page_class": "troubleshooting_text",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": false,
+    "expected_tables": [],
+    "expected_source_page": 10,
+    "expected_block_types": [
+      "prose"
+    ],
+    "expected_text_anchors": [
+      "故障显示",
+      "错误代码"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p11",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 11
+    },
+    "page_class": "complex_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": false,
+    "expected_tables": [
+      {
+        "table_type": "generic",
+        "required_columns": [
+          "field",
+          "value"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 2,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 11,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "马达控制方式",
+      "参数辨识"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p12",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 12
+    },
+    "page_class": "procedure_text",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": false,
+    "expected_tables": [],
+    "expected_source_page": 12,
+    "expected_block_types": [
+      "prose"
+    ],
+    "expected_text_anchors": [
+      "启停控制",
+      "IN1启动"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p13",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 13
+    },
+    "page_class": "procedure_text",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": false,
+    "expected_tables": [],
+    "expected_source_page": 13,
+    "expected_block_types": [
+      "prose"
+    ],
+    "expected_text_anchors": [
+      "正向启动",
+      "反向启动"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p14",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 14
     },
     "page_class": "fault_code_table",
     "expected_tier": "vision",
@@ -33,21 +218,50 @@
         "table_type": "fault_code",
         "required_columns": [
           "code",
-          "fault",
+          "cause",
           "action"
         ],
-        "cross_page_group": "rockwell_qs_fault_codes"
+        "cross_page_group": "boneng_fault_codes",
+        "expected_codes": [
+          "1",
+          "2",
+          "3",
+          "5",
+          "6"
+        ],
+        "minimum_row_count": 7,
+        "expected_disposition": "indexed"
       }
     ],
-    "rationale": "Fault-code table starts near other parameter rows; conservative routing should protect row structure."
+    "expected_source_page": 14,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "故障",
+      "解决对策"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   },
   {
-    "sample_id": "rockwell_520_qs_p31_fault_codes_continued",
+    "sample_id": "boneng_am_zh_2025_p15",
     "source": {
-      "vendor": "Rockwell Automation",
-      "manual_title": "PowerFlex 520-Series Adjustable Frequency AC Drive Quick Start",
-      "url": "https://literature.rockwellautomation.com/idc/groups/literature/documents/qs/520-qs001_-en-e.pdf",
-      "pdf_page": 31
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 15
     },
     "page_class": "fault_code_table",
     "expected_tier": "vision",
@@ -59,20 +273,51 @@
         "table_type": "fault_code",
         "required_columns": [
           "code",
-          "fault",
+          "cause",
           "action"
         ],
-        "cross_page_group": "rockwell_qs_fault_codes"
+        "cross_page_group": "boneng_fault_codes",
+        "expected_codes": [
+          "7",
+          "8",
+          "9",
+          "11",
+          "13",
+          "15",
+          "17"
+        ],
+        "minimum_row_count": 21,
+        "expected_disposition": "indexed"
       }
     ],
-    "rationale": "Continuation page for fault codes; duplicate header and cross-page grouping must be handled."
+    "expected_source_page": 15,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "驱动器过热",
+      "调谐失败"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   },
   {
-    "sample_id": "omron_q2v_p16_fault_code_table_start",
+    "sample_id": "boneng_am_zh_2025_p16",
     "source": {
-      "vendor": "Omron",
-      "manual_title": "Q2V Installation and Operation Instructions",
-      "url": "https://assets.omron.eu/downloads/latest/manual/en/q2v_installation_and_operation_instructions_instruction_manual_en.pdf",
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
       "pdf_page": 16
     },
     "page_class": "fault_code_table",
@@ -85,52 +330,59 @@
         "table_type": "fault_code",
         "required_columns": [
           "code",
-          "name",
-          "causes",
-          "possible_solutions"
+          "cause",
+          "action"
         ],
-        "cross_page_group": "omron_q2v_fault_codes"
+        "cross_page_group": "boneng_fault_codes",
+        "expected_codes": [
+          "21",
+          "33",
+          "34",
+          "35",
+          "37",
+          "38",
+          "40",
+          "41",
+          "43",
+          "45",
+          "51"
+        ],
+        "minimum_row_count": 18,
+        "expected_disposition": "indexed"
       }
     ],
-    "rationale": "Fault-code table with code/name/causes/solutions columns."
+    "expected_source_page": 16,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "解决对策",
+      "外部故障"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   },
   {
-    "sample_id": "omron_q2v_p17_fault_code_table_continued",
+    "sample_id": "boneng_am_zh_2025_p17",
     "source": {
-      "vendor": "Omron",
-      "manual_title": "Q2V Installation and Operation Instructions",
-      "url": "https://assets.omron.eu/downloads/latest/manual/en/q2v_installation_and_operation_instructions_instruction_manual_en.pdf",
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
       "pdf_page": 17
     },
-    "page_class": "fault_code_table",
-    "expected_tier": "vision",
-    "has_text_layer": true,
-    "fault_table_present": true,
-    "parameter_table_present": false,
-    "expected_tables": [
-      {
-        "table_type": "fault_code",
-        "required_columns": [
-          "code",
-          "name",
-          "causes",
-          "possible_solutions"
-        ],
-        "cross_page_group": "omron_q2v_fault_codes"
-      }
-    ],
-    "rationale": "Continuation of Omron fault-code table; line wrapping can split causes and solutions."
-  },
-  {
-    "sample_id": "omron_q2v_p36_motor_overload_parameters",
-    "source": {
-      "vendor": "Omron",
-      "manual_title": "Q2V Installation and Operation Instructions",
-      "url": "https://assets.omron.eu/downloads/latest/manual/en/q2v_installation_and_operation_instructions_instruction_manual_en.pdf",
-      "pdf_page": 36
-    },
     "page_class": "parameter_table",
-    "expected_tier": "deterministic",
+    "expected_tier": "vision",
     "has_text_layer": true,
     "fault_table_present": false,
     "parameter_table_present": true,
@@ -138,115 +390,767 @@
       {
         "table_type": "parameter",
         "required_columns": [
-          "number",
+          "parameter",
           "name",
-          "description",
-          "default"
-        ]
+          "range"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 3,
+        "expected_disposition": "indexed"
       }
     ],
-    "rationale": "Motor overload parameter table; should calibrate parameter extraction near protection terms."
+    "expected_source_page": 17,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "A00组",
+      "当前状态机"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   },
   {
-    "sample_id": "omron_q2v_p40_protection_time_curve",
+    "sample_id": "boneng_am_zh_2025_p18",
     "source": {
-      "vendor": "Omron",
-      "manual_title": "Q2V Installation and Operation Instructions",
-      "url": "https://assets.omron.eu/downloads/latest/manual/en/q2v_installation_and_operation_instructions_instruction_manual_en.pdf",
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 18
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "parameter",
+          "name",
+          "range"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 3,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 18,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "A02组",
+      "功能软件版本号"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p19",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 19
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "parameter",
+          "name",
+          "range"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 3,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 19,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "A05组",
+      "DI物理状态值"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p20",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 20
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "parameter",
+          "name",
+          "range"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 3,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 20,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "A07组",
+      "AI输入值"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p21",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 21
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "parameter",
+          "name",
+          "range"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 3,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 21,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "B00组",
+      "故障复位来源"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p22",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 22
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "parameter",
+          "name",
+          "range"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 3,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 22,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "B01组",
+      "JOG1来源"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p23",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 23
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "parameter",
+          "name",
+          "range"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 3,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 23,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "B03组",
+      "电动电位器"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p24",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 24
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "parameter",
+          "name",
+          "range"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 3,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 24,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "B05组",
+      "马达控制方式"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p25",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 25
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "parameter",
+          "name",
+          "range"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 3,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 25,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "B06组",
+      "跳跃频率"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p26",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 26
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "parameter",
+          "name",
+          "range"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 3,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 26,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "B07组",
+      "VF模式选择"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p27",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 27
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "parameter",
+          "name",
+          "range"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 3,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 27,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "B08组",
+      "速度环"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p28",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 28
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "parameter",
+          "name",
+          "range"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 3,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 28,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "C02组",
+      "Modbus波特率"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p29",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 29
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "parameter",
+          "name",
+          "range"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 3,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 29,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "D00组",
+      "马达类型选择"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p30",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 30
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "parameter",
+          "name",
+          "range"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 3,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 30,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "E00组",
+      "故障处理"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p31",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 31
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "parameter",
+          "name",
+          "range"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 3,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 31,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "E02组",
+      "前一次故障"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p32",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 32
+    },
+    "page_class": "parameter_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "parameter",
+          "name",
+          "range"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 3,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 32,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "E05组",
+      "前四次故障"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p40",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
       "pdf_page": 40
     },
-    "page_class": "complex_table",
+    "page_class": "parameter_table",
     "expected_tier": "vision",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": [
-          "setting",
-          "meaning"
-        ]
-      }
-    ],
-    "rationale": "Protection timing page combines table-like settings with figure content."
-  },
-  {
-    "sample_id": "abb_acs150_p65_parameter_modes",
-    "source": {
-      "vendor": "ABB",
-      "manual_title": "ACS150 Drives User's Manual",
-      "url": "https://library.e.abb.com/public/dff8b3662110475cbbd5363575334004/EN_ACS150_Drives_UM_D_A4.pdf",
-      "pdf_page": 65
-    },
-    "page_class": "procedure_text",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": false,
-    "expected_tables": [],
-    "rationale": "Control panel procedure page around parameter modes; clean text/procedure baseline."
-  },
-  {
-    "sample_id": "abb_acs150_p80_short_parameter_mode",
-    "source": {
-      "vendor": "ABB",
-      "manual_title": "ACS150 Drives User's Manual",
-      "url": "https://library.e.abb.com/public/dff8b3662110475cbbd5363575334004/EN_ACS150_Drives_UM_D_A4.pdf",
-      "pdf_page": 80
-    },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": [
-          "parameter",
-          "description",
-          "range"
-        ]
-      }
-    ],
-    "rationale": "ABB short parameter mode table; validates dense numeric parameter IDs."
-  },
-  {
-    "sample_id": "abb_acs150_p107_fault_functions_parameters",
-    "source": {
-      "vendor": "ABB",
-      "manual_title": "ACS150 Drives User's Manual",
-      "url": "https://library.e.abb.com/public/dff8b3662110475cbbd5363575334004/EN_ACS150_Drives_UM_D_A4.pdf",
-      "pdf_page": 107
-    },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": [
-          "parameter",
-          "description",
-          "default"
-        ]
-      }
-    ],
-    "rationale": "Fault-function configuration table; should not be row-expanded as fault codes."
-  },
-  {
-    "sample_id": "abb_acs150_p118_signal_parameter_table",
-    "source": {
-      "vendor": "ABB",
-      "manual_title": "ACS150 Drives User's Manual",
-      "url": "https://library.e.abb.com/public/dff8b3662110475cbbd5363575334004/EN_ACS150_Drives_UM_D_A4.pdf",
-      "pdf_page": 118
-    },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
     "has_text_layer": true,
     "fault_table_present": false,
     "parameter_table_present": true,
@@ -256,157 +1160,291 @@
         "required_columns": [
           "parameter",
           "name",
-          "description"
-        ]
+          "range"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 3,
+        "expected_disposition": "indexed"
       }
     ],
-    "rationale": "Signal parameter table; checks multi-row parameter descriptions."
+    "expected_source_page": 40,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "P02组",
+      "Modbus通讯故障"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   },
   {
-    "sample_id": "abb_acs150_p127_fault_tracing_intro",
+    "sample_id": "boneng_am_zh_2025_p45",
     "source": {
-      "vendor": "ABB",
-      "manual_title": "ACS150 Drives User's Manual",
-      "url": "https://library.e.abb.com/public/dff8b3662110475cbbd5363575334004/EN_ACS150_Drives_UM_D_A4.pdf",
-      "pdf_page": 127
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 45
     },
-    "page_class": "troubleshooting_text",
+    "page_class": "procedure_text",
     "expected_tier": "deterministic",
     "has_text_layer": true,
     "fault_table_present": false,
     "parameter_table_present": false,
     "expected_tables": [],
-    "rationale": "Fault tracing chapter introduction; should remain prose with source metadata."
-  },
-  {
-    "sample_id": "abb_acs150_p128_alarm_table",
-    "source": {
-      "vendor": "ABB",
-      "manual_title": "ACS150 Drives User's Manual",
-      "url": "https://library.e.abb.com/public/dff8b3662110475cbbd5363575334004/EN_ACS150_Drives_UM_D_A4.pdf",
-      "pdf_page": 128
-    },
-    "page_class": "fault_code_table",
-    "expected_tier": "vision",
-    "has_text_layer": true,
-    "fault_table_present": true,
-    "parameter_table_present": false,
-    "expected_tables": [
-      {
-        "table_type": "fault_code",
-        "required_columns": [
-          "code",
-          "alarm",
-          "cause",
-          "what_to_do"
-        ]
-      }
+    "expected_source_page": 45,
+    "expected_block_types": [
+      "prose"
     ],
-    "rationale": "Alarm code table with cause/action columns; row integrity is safety-critical."
-  },
-  {
-    "sample_id": "abb_acs150_p130_fault_messages",
-    "source": {
-      "vendor": "ABB",
-      "manual_title": "ACS150 Drives User's Manual",
-      "url": "https://library.e.abb.com/public/dff8b3662110475cbbd5363575334004/EN_ACS150_Drives_UM_D_A4.pdf",
-      "pdf_page": 130
-    },
-    "page_class": "fault_code_table",
-    "expected_tier": "vision",
-    "has_text_layer": true,
-    "fault_table_present": true,
-    "parameter_table_present": false,
-    "expected_tables": [
-      {
-        "table_type": "fault_code",
-        "required_columns": [
-          "code",
-          "fault",
-          "cause",
-          "what_to_do"
-        ],
-        "cross_page_group": "abb_acs150_fault_messages"
-      }
+    "expected_text_anchors": [
+      "RTU数据帧",
+      "字符帧"
     ],
-    "rationale": "Fault message table begins; required for fault-code row expansion."
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   },
   {
-    "sample_id": "abb_acs150_p131_fault_messages_continued",
+    "sample_id": "boneng_am_zh_2025_p46",
     "source": {
-      "vendor": "ABB",
-      "manual_title": "ACS150 Drives User's Manual",
-      "url": "https://library.e.abb.com/public/dff8b3662110475cbbd5363575334004/EN_ACS150_Drives_UM_D_A4.pdf",
-      "pdf_page": 131
-    },
-    "page_class": "fault_code_table",
-    "expected_tier": "vision",
-    "has_text_layer": true,
-    "fault_table_present": true,
-    "parameter_table_present": false,
-    "expected_tables": [
-      {
-        "table_type": "fault_code",
-        "required_columns": [
-          "code",
-          "fault",
-          "cause",
-          "what_to_do"
-        ],
-        "cross_page_group": "abb_acs150_fault_messages"
-      }
-    ],
-    "rationale": "Continuation of ABB fault message table; validates cross-page fault table grouping."
-  },
-  {
-    "sample_id": "carrier_48_50hc_p66_energyx_troubleshooting",
-    "source": {
-      "vendor": "Carrier",
-      "manual_title": "48/50HC Controls, Start-Up, Operation and Troubleshooting",
-      "url": "https://www.shareddocs.com/hvac/docs/1005/Public/08/48_50HC-05T.pdf",
-      "pdf_page": 66
-    },
-    "page_class": "troubleshooting_text",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": false,
-    "expected_tables": [],
-    "rationale": "Troubleshooting prose with equipment component references; no row expansion expected."
-  },
-  {
-    "sample_id": "carrier_48_50hc_p119_local_display_table",
-    "source": {
-      "vendor": "Carrier",
-      "manual_title": "48/50HC Controls, Start-Up, Operation and Troubleshooting",
-      "url": "https://www.shareddocs.com/hvac/docs/1005/Public/08/48_50HC-05T.pdf",
-      "pdf_page": 119
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 46
     },
     "page_class": "complex_table",
     "expected_tier": "vision",
     "has_text_layer": true,
     "fault_table_present": false,
-    "parameter_table_present": true,
+    "parameter_table_present": false,
     "expected_tables": [
       {
-        "table_type": "parameter",
+        "table_type": "generic",
         "required_columns": [
-          "item",
-          "expansion",
-          "range",
-          "units"
-        ]
+          "field",
+          "value"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 2,
+        "expected_disposition": "indexed"
       }
     ],
-    "rationale": "Local display/CCN table with many columns; high risk for column collapse."
+    "expected_source_page": 46,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "Modbus的命令码",
+      "读取N个字"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   },
   {
-    "sample_id": "carrier_48_50hc_p122_vfd_parameters",
+    "sample_id": "boneng_am_zh_2025_p50",
     "source": {
-      "vendor": "Carrier",
-      "manual_title": "48/50HC Controls, Start-Up, Operation and Troubleshooting",
-      "url": "https://www.shareddocs.com/hvac/docs/1005/Public/08/48_50HC-05T.pdf",
-      "pdf_page": 122
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 50
+    },
+    "page_class": "complex_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": false,
+    "expected_tables": [
+      {
+        "table_type": "generic",
+        "required_columns": [
+          "field",
+          "value"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 2,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 50,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "Modbus控制命令表",
+      "设定范围"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p51",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 51
+    },
+    "page_class": "complex_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": false,
+    "expected_tables": [
+      {
+        "table_type": "generic",
+        "required_columns": [
+          "field",
+          "value"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 2,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 51,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "控制电机启停",
+      "功能码设置"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "boneng_am_zh_2025_p52",
+    "source": {
+      "source_id": "boneng-am-zh-2025",
+      "vendor": "博能",
+      "manual_title": "AM变频驱动器使用手册",
+      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+      "local_filename": "boneng-am-zh.pdf",
+      "source_sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        297.64,
+        595.28
+      ],
+      "pdf_page": 52
+    },
+    "page_class": "procedure_text",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": false,
+    "expected_tables": [],
+    "expected_source_page": 52,
+    "expected_block_types": [
+      "prose"
+    ],
+    "expected_text_anchors": [
+      "P07.32",
+      "通讯超时"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "siemens_v20_zh_2017_p59",
+    "source": {
+      "source_id": "siemens-v20-zh-2017",
+      "vendor": "Siemens",
+      "manual_title": "SINAMICS V20 变频器操作说明",
+      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+      "local_filename": "siemens-v20-zh.pdf",
+      "source_sha256": "1838cc2b5fcaf7b6d4616dbd900105b8c0afd17e90f975d401d58745a8f2340c",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        595.32,
+        793.68
+      ],
+      "pdf_page": 59
+    },
+    "page_class": "procedure_text",
+    "expected_tier": "deterministic",
+    "has_text_layer": true,
+    "fault_table_present": false,
+    "parameter_table_present": false,
+    "expected_tables": [],
+    "expected_source_page": 59,
+    "expected_block_types": [
+      "prose"
+    ],
+    "expected_text_anchors": [
+      "编辑参数",
+      "参数类型"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "siemens_v20_zh_2017_p211",
+    "source": {
+      "source_id": "siemens-v20-zh-2017",
+      "vendor": "Siemens",
+      "manual_title": "SINAMICS V20 变频器操作说明",
+      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+      "local_filename": "siemens-v20-zh.pdf",
+      "source_sha256": "1838cc2b5fcaf7b6d4616dbd900105b8c0afd17e90f975d401d58745a8f2340c",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        595.32,
+        793.68
+      ],
+      "pdf_page": 211
     },
     "page_class": "parameter_table",
     "expected_tier": "vision",
@@ -418,22 +1456,45 @@
         "table_type": "parameter",
         "required_columns": [
           "parameter",
-          "default",
-          "description"
-        ]
+          "name",
+          "range"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 1,
+        "expected_disposition": "indexed"
       }
     ],
-    "rationale": "VFD parameter table with warnings and tabular values; checks mixed prose/table layout."
+    "expected_source_page": 211,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "参数列表",
+      "r0002"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   },
   {
-    "sample_id": "carrier_48_50hc_p125_motor_configurations",
+    "sample_id": "siemens_v20_zh_2017_p212",
     "source": {
-      "vendor": "Carrier",
-      "manual_title": "48/50HC Controls, Start-Up, Operation and Troubleshooting",
-      "url": "https://www.shareddocs.com/hvac/docs/1005/Public/08/48_50HC-05T.pdf",
-      "pdf_page": 125
+      "source_id": "siemens-v20-zh-2017",
+      "vendor": "Siemens",
+      "manual_title": "SINAMICS V20 变频器操作说明",
+      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+      "local_filename": "siemens-v20-zh.pdf",
+      "source_sha256": "1838cc2b5fcaf7b6d4616dbd900105b8c0afd17e90f975d401d58745a8f2340c",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        595.32,
+        793.68
+      ],
+      "pdf_page": 212
     },
-    "page_class": "complex_table",
+    "page_class": "parameter_table",
     "expected_tier": "vision",
     "has_text_layer": true,
     "fault_table_present": false,
@@ -442,119 +1503,92 @@
       {
         "table_type": "parameter",
         "required_columns": [
-          "configuration",
-          "value",
-          "description"
-        ]
-      }
-    ],
-    "rationale": "Motor default configuration table with continuation markers."
-  },
-  {
-    "sample_id": "carrier_48_50hc_p126_vfd_fault_codes_start",
-    "source": {
-      "vendor": "Carrier",
-      "manual_title": "48/50HC Controls, Start-Up, Operation and Troubleshooting",
-      "url": "https://www.shareddocs.com/hvac/docs/1005/Public/08/48_50HC-05T.pdf",
-      "pdf_page": 126
-    },
-    "page_class": "fault_code_table",
-    "expected_tier": "vision",
-    "has_text_layer": true,
-    "fault_table_present": true,
-    "parameter_table_present": false,
-    "expected_tables": [
-      {
-        "table_type": "fault_code",
-        "required_columns": [
-          "fault_code",
-          "fault_name",
-          "description",
-          "corrective_action"
+          "parameter",
+          "name",
+          "range"
         ],
-        "cross_page_group": "carrier_vfd_fault_codes"
+        "expected_codes": [],
+        "minimum_row_count": 1,
+        "expected_disposition": "indexed"
       }
     ],
-    "rationale": "VFD fault code table start; action text wraps across lines."
+    "expected_source_page": 212,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "参数列表",
+      "P0005"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   },
   {
-    "sample_id": "carrier_48_50hc_p127_vfd_fault_codes_continued",
+    "sample_id": "siemens_v20_zh_2017_p264",
     "source": {
-      "vendor": "Carrier",
-      "manual_title": "48/50HC Controls, Start-Up, Operation and Troubleshooting",
-      "url": "https://www.shareddocs.com/hvac/docs/1005/Public/08/48_50HC-05T.pdf",
-      "pdf_page": 127
+      "source_id": "siemens-v20-zh-2017",
+      "vendor": "Siemens",
+      "manual_title": "SINAMICS V20 变频器操作说明",
+      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+      "local_filename": "siemens-v20-zh.pdf",
+      "source_sha256": "1838cc2b5fcaf7b6d4616dbd900105b8c0afd17e90f975d401d58745a8f2340c",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        595.32,
+        793.68
+      ],
+      "pdf_page": 264
     },
-    "page_class": "fault_code_table",
+    "page_class": "parameter_table",
     "expected_tier": "vision",
-    "has_text_layer": true,
-    "fault_table_present": true,
-    "parameter_table_present": false,
-    "expected_tables": [
-      {
-        "table_type": "fault_code",
-        "required_columns": [
-          "fault_code",
-          "fault_name",
-          "description",
-          "corrective_action"
-        ],
-        "cross_page_group": "carrier_vfd_fault_codes"
-      }
-    ],
-    "rationale": "Continuation page for VFD fault codes; duplicate headers must not become data rows."
-  },
-  {
-    "sample_id": "carrier_48_50hc_p128_vfd_alarm_codes",
-    "source": {
-      "vendor": "Carrier",
-      "manual_title": "48/50HC Controls, Start-Up, Operation and Troubleshooting",
-      "url": "https://www.shareddocs.com/hvac/docs/1005/Public/08/48_50HC-05T.pdf",
-      "pdf_page": 128
-    },
-    "page_class": "fault_code_table",
-    "expected_tier": "vision",
-    "has_text_layer": true,
-    "fault_table_present": true,
-    "parameter_table_present": false,
-    "expected_tables": [
-      {
-        "table_type": "fault_code",
-        "required_columns": [
-          "alarm_code",
-          "alarm_name",
-          "description",
-          "corrective_action"
-        ]
-      }
-    ],
-    "rationale": "Alarm code table near fault code table; should use the same structured row path."
-  },
-  {
-    "sample_id": "boneng_am_cn_p9_operation_panel_menu",
-    "source": {
-      "vendor": "博能",
-      "manual_title": "AM变频驱动器使用手册",
-      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
-      "pdf_page": 9,
-      "language": "zh-CN"
-    },
-    "page_class": "procedure_text",
-    "expected_tier": "deterministic",
     "has_text_layer": true,
     "fault_table_present": false,
-    "parameter_table_present": false,
-    "expected_tables": [],
-    "rationale": "中文操作面板和参数菜单说明页；用于校准中文步骤文本、按键名和菜单层级抽取。"
+    "parameter_table_present": true,
+    "expected_tables": [
+      {
+        "table_type": "parameter",
+        "required_columns": [
+          "parameter",
+          "name",
+          "range"
+        ],
+        "expected_codes": [],
+        "minimum_row_count": 1,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 264,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "最近故障跳闸",
+      "参数"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   },
   {
-    "sample_id": "boneng_am_cn_p10_parameter_edit_fault_display",
+    "sample_id": "siemens_v20_zh_2017_p381",
     "source": {
-      "vendor": "博能",
-      "manual_title": "AM变频驱动器使用手册",
-      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
-      "pdf_page": 10,
-      "language": "zh-CN"
+      "source_id": "siemens-v20-zh-2017",
+      "vendor": "Siemens",
+      "manual_title": "SINAMICS V20 变频器操作说明",
+      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+      "local_filename": "siemens-v20-zh.pdf",
+      "source_sha256": "1838cc2b5fcaf7b6d4616dbd900105b8c0afd17e90f975d401d58745a8f2340c",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        595.32,
+        793.68
+      ],
+      "pdf_page": 381
     },
     "page_class": "troubleshooting_text",
     "expected_tier": "deterministic",
@@ -562,16 +1596,35 @@
     "fault_table_present": false,
     "parameter_table_present": false,
     "expected_tables": [],
-    "rationale": "中文参数编辑与EXX.xx故障显示说明混排；用于检查故障显示语义不被误切成表格。"
+    "expected_source_page": 381,
+    "expected_block_types": [
+      "prose"
+    ],
+    "expected_text_anchors": [
+      "故障与报警",
+      "故障屏幕"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   },
   {
-    "sample_id": "boneng_am_cn_p15_fault_code_table_start",
+    "sample_id": "siemens_v20_zh_2017_p382",
     "source": {
-      "vendor": "博能",
-      "manual_title": "AM变频驱动器使用手册",
-      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
-      "pdf_page": 15,
-      "language": "zh-CN"
+      "source_id": "siemens-v20-zh-2017",
+      "vendor": "Siemens",
+      "manual_title": "SINAMICS V20 变频器操作说明",
+      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+      "local_filename": "siemens-v20-zh.pdf",
+      "source_sha256": "1838cc2b5fcaf7b6d4616dbd900105b8c0afd17e90f975d401d58745a8f2340c",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        595.32,
+        793.68
+      ],
+      "pdf_page": 382
     },
     "page_class": "fault_code_table",
     "expected_tier": "vision",
@@ -582,170 +1635,48 @@
       {
         "table_type": "fault_code",
         "required_columns": [
-          "故障名称",
-          "故障子码",
-          "子码含义",
-          "解决对策序号"
+          "code",
+          "cause",
+          "action"
         ],
-        "cross_page_group": "boneng_am_fault_codes"
-      }
-    ],
-    "rationale": "中文故障名称、子码和解决对策表起始页；故障码行需要保留子码谱系。"
-  },
-  {
-    "sample_id": "boneng_am_cn_p16_fault_code_table_continued",
-    "source": {
-      "vendor": "博能",
-      "manual_title": "AM变频驱动器使用手册",
-      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
-      "pdf_page": 16,
-      "language": "zh-CN"
-    },
-    "page_class": "fault_code_table",
-    "expected_tier": "vision",
-    "has_text_layer": true,
-    "fault_table_present": true,
-    "parameter_table_present": false,
-    "expected_tables": [
-      {
-        "table_type": "fault_code",
-        "required_columns": [
-          "故障名称",
-          "故障子码",
-          "子码含义",
-          "解决对策序号"
+        "cross_page_group": "siemens_fault_codes",
+        "expected_codes": [
+          "F1"
         ],
-        "cross_page_group": "boneng_am_fault_codes"
+        "minimum_row_count": 1,
+        "expected_disposition": "indexed"
       }
     ],
-    "rationale": "中文故障处理表续页；检查跨页表头重复和中文多列故障含义抽取。"
-  },
-  {
-    "sample_id": "boneng_am_cn_p30_fault_handling_parameters",
-    "source": {
-      "vendor": "博能",
-      "manual_title": "AM变频驱动器使用手册",
-      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
-      "pdf_page": 30,
-      "language": "zh-CN"
-    },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": [
-          "功能码",
-          "名称",
-          "设定范围",
-          "出厂值",
-          "通讯地址"
-        ]
-      }
+    "expected_source_page": 382,
+    "expected_block_types": [
+      "table"
     ],
-    "rationale": "中文故障处理参数表；用于覆盖功能码、出厂值、通讯地址等本土手册常见列名。"
-  },
-  {
-    "sample_id": "boneng_am_cn_p31_fault_record_parameters",
-    "source": {
-      "vendor": "博能",
-      "manual_title": "AM变频驱动器使用手册",
-      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
-      "pdf_page": 31,
-      "language": "zh-CN"
-    },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": [
-          "功能码",
-          "名称",
-          "设定范围",
-          "出厂值",
-          "通讯地址"
-        ]
-      }
+    "expected_text_anchors": [
+      "故障",
+      "原因",
+      "处理"
     ],
-    "rationale": "中文最近一次故障记录参数页；检查故障记录字段与普通参数行共存。"
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   },
   {
-    "sample_id": "boneng_am_cn_p32_previous_fault_record_parameters",
+    "sample_id": "siemens_v20_zh_2017_p383",
     "source": {
-      "vendor": "博能",
-      "manual_title": "AM变频驱动器使用手册",
-      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
-      "pdf_page": 32,
-      "language": "zh-CN"
-    },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": [
-          "功能码",
-          "名称",
-          "设定范围",
-          "出厂值",
-          "通讯地址"
-        ]
-      }
-    ],
-    "rationale": "中文前两次故障记录参数页；用于覆盖连续故障记录表和页内重复字段。"
-  },
-  {
-    "sample_id": "siemens_v20_cn_p59_bop_parameter_editing",
-    "source": {
+      "source_id": "siemens-v20-zh-2017",
       "vendor": "Siemens",
       "manual_title": "SINAMICS V20 变频器操作说明",
       "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
-      "pdf_page": 59,
-      "language": "zh-CN"
-    },
-    "page_class": "procedure_text",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": false,
-    "expected_tables": [],
-    "rationale": "中文BOP参数编辑步骤页；检查按钮符号、参数号和操作流程抽取。"
-  },
-  {
-    "sample_id": "siemens_v20_cn_p381_faults_and_alarms_intro",
-    "source": {
-      "vendor": "Siemens",
-      "manual_title": "SINAMICS V20 变频器操作说明",
-      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
-      "pdf_page": 381,
-      "language": "zh-CN"
-    },
-    "page_class": "troubleshooting_text",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": false,
-    "expected_tables": [],
-    "rationale": "中文故障和报警章节说明页；用于覆盖F码/A码规则、确认与复位文本。"
-  },
-  {
-    "sample_id": "siemens_v20_cn_p393_alarm_code_table",
-    "source": {
-      "vendor": "Siemens",
-      "manual_title": "SINAMICS V20 变频器操作说明",
-      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
-      "pdf_page": 393,
-      "language": "zh-CN"
+      "local_filename": "siemens-v20-zh.pdf",
+      "source_sha256": "1838cc2b5fcaf7b6d4616dbd900105b8c0afd17e90f975d401d58745a8f2340c",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        595.32,
+        793.68
+      ],
+      "pdf_page": 383
     },
     "page_class": "fault_code_table",
     "expected_tier": "vision",
@@ -756,409 +1687,575 @@
       {
         "table_type": "fault_code",
         "required_columns": [
-          "报警代码",
-          "原因",
-          "应对措施"
-        ]
+          "code",
+          "cause",
+          "action"
+        ],
+        "cross_page_group": "siemens_fault_codes",
+        "expected_codes": [
+          "F2",
+          "F3",
+          "F4",
+          "F5"
+        ],
+        "minimum_row_count": 4,
+        "expected_disposition": "indexed"
       }
     ],
-    "rationale": "中文报警代码表；用于校准报警代码、原因和应对措施的结构化抽取。"
+    "expected_source_page": 383,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "故障",
+      "原因",
+      "处理"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   },
   {
-    "sample_id": "boneng_am_cn_p11_motor_control_identification",
+    "sample_id": "siemens_v20_zh_2017_p384",
     "source": {
-      "vendor": "博能",
-      "manual_title": "AM变频驱动器使用手册",
-      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
-      "pdf_page": 11,
-      "language": "zh-CN"
+      "source_id": "siemens-v20-zh-2017",
+      "vendor": "Siemens",
+      "manual_title": "SINAMICS V20 变频器操作说明",
+      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+      "local_filename": "siemens-v20-zh.pdf",
+      "source_sha256": "1838cc2b5fcaf7b6d4616dbd900105b8c0afd17e90f975d401d58745a8f2340c",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        595.32,
+        793.68
+      ],
+      "pdf_page": 384
     },
-    "page_class": "complex_table",
+    "page_class": "fault_code_table",
     "expected_tier": "vision",
     "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": [
-          "功能码",
-          "参数名称",
-          "出厂值",
-          "设定范围",
-          "描述"
-        ]
-      }
-    ],
-    "rationale": "中文马达控制方式与参数辨识说明混合参数表；用于覆盖调试流程和功能码表共页。"
-  },
-  {
-    "sample_id": "boneng_am_cn_p18_drive_info_parameters",
-    "source": {
-      "vendor": "博能",
-      "manual_title": "AM变频驱动器使用手册",
-      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
-      "pdf_page": 18,
-      "language": "zh-CN"
-    },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": [
-          "功能码",
-          "名称",
-          "设定范围",
-          "出厂值",
-          "通讯地址"
-        ]
-      }
-    ],
-    "rationale": "中文变频器信息与设置参数页；用于覆盖版本号、电压、电流等设备信息参数。"
-  },
-  {
-    "sample_id": "boneng_am_cn_p21_system_control_parameters",
-    "source": {
-      "vendor": "博能",
-      "manual_title": "AM变频驱动器使用手册",
-      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
-      "pdf_page": 21,
-      "language": "zh-CN"
-    },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": [
-          "功能码",
-          "名称",
-          "设定范围",
-          "出厂值",
-          "通讯地址"
-        ]
-      }
-    ],
-    "rationale": "中文系统控制命令参数表，包含故障复位来源和辨识请求；用于覆盖控制命令类功能码。"
-  },
-  {
-    "sample_id": "boneng_am_cn_p28_modbus_settings_parameters",
-    "source": {
-      "vendor": "博能",
-      "manual_title": "AM变频驱动器使用手册",
-      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
-      "pdf_page": 28,
-      "language": "zh-CN"
-    },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": [
-          "功能码",
-          "名称",
-          "设定范围",
-          "出厂值",
-          "通讯地址"
-        ]
-      }
-    ],
-    "rationale": "中文Modbus通讯设置参数表；用于覆盖波特率、数据格式、本机地址等通讯字段。"
-  },
-  {
-    "sample_id": "boneng_am_cn_p40_fba_fault_flags",
-    "source": {
-      "vendor": "博能",
-      "manual_title": "AM变频驱动器使用手册",
-      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
-      "pdf_page": 40,
-      "language": "zh-CN"
-    },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": [
-          "功能码",
-          "名称",
-          "设定范围",
-          "出厂值",
-          "通讯地址"
-        ]
-      }
-    ],
-    "rationale": "中文FBA与故障标识参数页；用于覆盖二进制互联、Modbus故障复位等本土调试字段。"
-  },
-  {
-    "sample_id": "boneng_am_cn_p45_rtu_frame_rules",
-    "source": {
-      "vendor": "博能",
-      "manual_title": "AM变频驱动器使用手册",
-      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
-      "pdf_page": 45,
-      "language": "zh-CN"
-    },
-    "page_class": "procedure_text",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": false,
-    "expected_tables": [],
-    "rationale": "中文RTU数据帧规则页；用于覆盖通讯协议步骤文本、时间间隔和CRC说明。"
-  },
-  {
-    "sample_id": "boneng_am_cn_p46_modbus_command_frame_table",
-    "source": {
-      "vendor": "博能",
-      "manual_title": "AM变频驱动器使用手册",
-      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
-      "pdf_page": 46,
-      "language": "zh-CN"
-    },
-    "page_class": "complex_table",
-    "expected_tier": "vision",
-    "has_text_layer": true,
-    "fault_table_present": false,
+    "fault_table_present": true,
     "parameter_table_present": false,
     "expected_tables": [
       {
-        "table_type": "protocol_frame",
+        "table_type": "fault_code",
         "required_columns": [
-          "从机地址",
-          "Modbus功能码",
-          "地址高位",
-          "地址低位",
-          "CRC低位"
-        ]
+          "code",
+          "cause",
+          "action"
+        ],
+        "cross_page_group": "siemens_fault_codes",
+        "expected_codes": [
+          "F6",
+          "F11",
+          "F12",
+          "F20",
+          "F35"
+        ],
+        "minimum_row_count": 5,
+        "expected_disposition": "indexed"
       }
     ],
-    "rationale": "中文Modbus命令帧结构表；用于覆盖非参数类复杂表格和十六进制字段。"
+    "expected_source_page": 384,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "故障",
+      "原因",
+      "处理"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   },
   {
-    "sample_id": "boneng_am_cn_p50_modbus_control_command_table",
+    "sample_id": "siemens_v20_zh_2017_p385",
     "source": {
-      "vendor": "博能",
-      "manual_title": "AM变频驱动器使用手册",
-      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
-      "pdf_page": 50,
-      "language": "zh-CN"
+      "source_id": "siemens-v20-zh-2017",
+      "vendor": "Siemens",
+      "manual_title": "SINAMICS V20 变频器操作说明",
+      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+      "local_filename": "siemens-v20-zh.pdf",
+      "source_sha256": "1838cc2b5fcaf7b6d4616dbd900105b8c0afd17e90f975d401d58745a8f2340c",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        595.32,
+        793.68
+      ],
+      "pdf_page": 385
     },
-    "page_class": "complex_table",
+    "page_class": "fault_code_table",
     "expected_tier": "vision",
     "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": [
-          "功能码",
-          "名称",
-          "设定范围",
-          "出厂值",
-          "通讯地址"
-        ]
-      }
-    ],
-    "rationale": "中文Modbus控制命令与功能码混合页；用于覆盖通讯控制命令表和参数表混排。"
-  },
-  {
-    "sample_id": "boneng_am_cn_p51_modbus_motor_control_example",
-    "source": {
-      "vendor": "博能",
-      "manual_title": "AM变频驱动器使用手册",
-      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
-      "pdf_page": 51,
-      "language": "zh-CN"
-    },
-    "page_class": "complex_table",
-    "expected_tier": "vision",
-    "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
-    "expected_tables": [
-      {
-        "table_type": "parameter",
-        "required_columns": [
-          "功能码编号",
-          "功能码名",
-          "设置值",
-          "说明"
-        ]
-      }
-    ],
-    "rationale": "中文电机启停和速度设定示例页；用于覆盖示例步骤与多张设置表连续出现。"
-  },
-  {
-    "sample_id": "boneng_am_cn_p52_modbus_write_examples",
-    "source": {
-      "vendor": "博能",
-      "manual_title": "AM变频驱动器使用手册",
-      "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
-      "pdf_page": 52,
-      "language": "zh-CN"
-    },
-    "page_class": "procedure_text",
-    "expected_tier": "deterministic",
-    "has_text_layer": true,
-    "fault_table_present": false,
+    "fault_table_present": true,
     "parameter_table_present": false,
-    "expected_tables": [],
-    "rationale": "中文Modbus写命令示例页；用于覆盖命令帧、启停、点动和速度设定操作说明。"
+    "expected_tables": [
+      {
+        "table_type": "fault_code",
+        "required_columns": [
+          "code",
+          "cause",
+          "action"
+        ],
+        "cross_page_group": "siemens_fault_codes",
+        "expected_codes": [
+          "F41"
+        ],
+        "minimum_row_count": 1,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 385,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "故障",
+      "原因",
+      "处理"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   },
   {
-    "sample_id": "siemens_v20_cn_p211_drive_status_parameters",
+    "sample_id": "siemens_v20_zh_2017_p386",
     "source": {
+      "source_id": "siemens-v20-zh-2017",
       "vendor": "Siemens",
       "manual_title": "SINAMICS V20 变频器操作说明",
       "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
-      "pdf_page": 211,
-      "language": "zh-CN"
+      "local_filename": "siemens-v20-zh.pdf",
+      "source_sha256": "1838cc2b5fcaf7b6d4616dbd900105b8c0afd17e90f975d401d58745a8f2340c",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        595.32,
+        793.68
+      ],
+      "pdf_page": 386
     },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
+    "page_class": "fault_code_table",
+    "expected_tier": "vision",
     "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
+    "fault_table_present": true,
+    "parameter_table_present": false,
     "expected_tables": [
       {
-        "table_type": "parameter",
+        "table_type": "fault_code",
         "required_columns": [
-          "参数",
-          "功能",
-          "范围",
-          "工厂缺省值",
-          "访问级别"
-        ]
+          "code",
+          "cause",
+          "action"
+        ],
+        "cross_page_group": "siemens_fault_codes",
+        "expected_codes": [
+          "F51"
+        ],
+        "minimum_row_count": 1,
+        "expected_disposition": "indexed"
       }
     ],
-    "rationale": "中文V20参数列表起始页，包含变频器状态；用于覆盖西门子参数表标准列。"
+    "expected_source_page": 386,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "故障",
+      "原因",
+      "处理"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   },
   {
-    "sample_id": "siemens_v20_cn_p212_display_parameters",
+    "sample_id": "siemens_v20_zh_2017_p387",
     "source": {
+      "source_id": "siemens-v20-zh-2017",
       "vendor": "Siemens",
       "manual_title": "SINAMICS V20 变频器操作说明",
       "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
-      "pdf_page": 212,
-      "language": "zh-CN"
+      "local_filename": "siemens-v20-zh.pdf",
+      "source_sha256": "1838cc2b5fcaf7b6d4616dbd900105b8c0afd17e90f975d401d58745a8f2340c",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        595.32,
+        793.68
+      ],
+      "pdf_page": 387
     },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
+    "page_class": "fault_code_table",
+    "expected_tier": "vision",
     "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
+    "fault_table_present": true,
+    "parameter_table_present": false,
     "expected_tables": [
       {
-        "table_type": "parameter",
+        "table_type": "fault_code",
         "required_columns": [
-          "参数",
-          "功能",
-          "范围",
-          "工厂缺省值",
-          "访问级别"
-        ]
+          "code",
+          "cause",
+          "action"
+        ],
+        "cross_page_group": "siemens_fault_codes",
+        "expected_codes": [
+          "F52"
+        ],
+        "minimum_row_count": 1,
+        "expected_disposition": "indexed"
       }
     ],
-    "rationale": "中文默认显示与背景光参数页；用于覆盖长说明和参数行同页。"
+    "expected_source_page": 387,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "故障",
+      "原因",
+      "处理"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   },
   {
-    "sample_id": "siemens_v20_cn_p264_recent_fault_trip_parameters",
+    "sample_id": "siemens_v20_zh_2017_p388",
     "source": {
+      "source_id": "siemens-v20-zh-2017",
       "vendor": "Siemens",
       "manual_title": "SINAMICS V20 变频器操作说明",
       "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
-      "pdf_page": 264,
-      "language": "zh-CN"
+      "local_filename": "siemens-v20-zh.pdf",
+      "source_sha256": "1838cc2b5fcaf7b6d4616dbd900105b8c0afd17e90f975d401d58745a8f2340c",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        595.32,
+        793.68
+      ],
+      "pdf_page": 388
     },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
+    "page_class": "fault_code_table",
+    "expected_tier": "vision",
     "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
+    "fault_table_present": true,
+    "parameter_table_present": false,
     "expected_tables": [
       {
-        "table_type": "parameter",
+        "table_type": "fault_code",
         "required_columns": [
-          "参数",
-          "功能",
-          "范围",
-          "工厂缺省值",
-          "访问级别"
-        ]
+          "code",
+          "cause",
+          "action"
+        ],
+        "cross_page_group": "siemens_fault_codes",
+        "expected_codes": [
+          "F52"
+        ],
+        "minimum_row_count": 1,
+        "expected_disposition": "indexed"
       }
     ],
-    "rationale": "中文最近故障跳闸参数页；用于区分故障记录参数与真正故障代码表。"
+    "expected_source_page": 388,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "故障",
+      "原因",
+      "处理"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   },
   {
-    "sample_id": "siemens_v20_cn_p265_fault_value_parameters",
+    "sample_id": "siemens_v20_zh_2017_p389",
     "source": {
+      "source_id": "siemens-v20-zh-2017",
       "vendor": "Siemens",
       "manual_title": "SINAMICS V20 变频器操作说明",
       "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
-      "pdf_page": 265,
-      "language": "zh-CN"
+      "local_filename": "siemens-v20-zh.pdf",
+      "source_sha256": "1838cc2b5fcaf7b6d4616dbd900105b8c0afd17e90f975d401d58745a8f2340c",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        595.32,
+        793.68
+      ],
+      "pdf_page": 389
     },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
+    "page_class": "fault_code_table",
+    "expected_tier": "vision",
     "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
+    "fault_table_present": true,
+    "parameter_table_present": false,
     "expected_tables": [
       {
-        "table_type": "parameter",
+        "table_type": "fault_code",
         "required_columns": [
-          "参数",
-          "功能",
-          "范围",
-          "工厂缺省值",
-          "访问级别"
-        ]
+          "code",
+          "cause",
+          "action"
+        ],
+        "cross_page_group": "siemens_fault_codes",
+        "expected_codes": [
+          "F60",
+          "F61",
+          "F62",
+          "F63"
+        ],
+        "minimum_row_count": 4,
+        "expected_disposition": "indexed"
       }
     ],
-    "rationale": "中文故障值参数页；用于覆盖r0949多下标故障值记录。"
+    "expected_source_page": 389,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "故障",
+      "原因",
+      "处理"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   },
   {
-    "sample_id": "siemens_v20_cn_p266_fault_status_words",
+    "sample_id": "siemens_v20_zh_2017_p390",
     "source": {
+      "source_id": "siemens-v20-zh-2017",
       "vendor": "Siemens",
       "manual_title": "SINAMICS V20 变频器操作说明",
       "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
-      "pdf_page": 266,
-      "language": "zh-CN"
+      "local_filename": "siemens-v20-zh.pdf",
+      "source_sha256": "1838cc2b5fcaf7b6d4616dbd900105b8c0afd17e90f975d401d58745a8f2340c",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        595.32,
+        793.68
+      ],
+      "pdf_page": 390
     },
-    "page_class": "parameter_table",
-    "expected_tier": "deterministic",
+    "page_class": "fault_code_table",
+    "expected_tier": "vision",
     "has_text_layer": true,
-    "fault_table_present": false,
-    "parameter_table_present": true,
+    "fault_table_present": true,
+    "parameter_table_present": false,
     "expected_tables": [
       {
-        "table_type": "parameter",
+        "table_type": "fault_code",
         "required_columns": [
-          "参数",
-          "功能",
-          "范围",
-          "工厂缺省值",
-          "访问级别"
-        ]
+          "code",
+          "cause",
+          "action"
+        ],
+        "cross_page_group": "siemens_fault_codes",
+        "expected_codes": [
+          "F64",
+          "F70",
+          "F71",
+          "F72",
+          "F80",
+          "F85",
+          "F100",
+          "F101",
+          "F200",
+          "F221"
+        ],
+        "minimum_row_count": 10,
+        "expected_disposition": "indexed"
       }
     ],
-    "rationale": "中文故障状态字参数页；用于覆盖状态字、位字段和故障记录参数。"
+    "expected_source_page": 390,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "故障",
+      "原因",
+      "处理"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "siemens_v20_zh_2017_p391",
+    "source": {
+      "source_id": "siemens-v20-zh-2017",
+      "vendor": "Siemens",
+      "manual_title": "SINAMICS V20 变频器操作说明",
+      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+      "local_filename": "siemens-v20-zh.pdf",
+      "source_sha256": "1838cc2b5fcaf7b6d4616dbd900105b8c0afd17e90f975d401d58745a8f2340c",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        595.32,
+        793.68
+      ],
+      "pdf_page": 391
+    },
+    "page_class": "fault_code_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": true,
+    "parameter_table_present": false,
+    "expected_tables": [
+      {
+        "table_type": "fault_code",
+        "required_columns": [
+          "code",
+          "cause",
+          "action"
+        ],
+        "cross_page_group": "siemens_fault_codes",
+        "expected_codes": [
+          "F222",
+          "F350",
+          "F395"
+        ],
+        "minimum_row_count": 3,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 391,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "故障",
+      "原因",
+      "处理"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "siemens_v20_zh_2017_p392",
+    "source": {
+      "source_id": "siemens-v20-zh-2017",
+      "vendor": "Siemens",
+      "manual_title": "SINAMICS V20 变频器操作说明",
+      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+      "local_filename": "siemens-v20-zh.pdf",
+      "source_sha256": "1838cc2b5fcaf7b6d4616dbd900105b8c0afd17e90f975d401d58745a8f2340c",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        595.32,
+        793.68
+      ],
+      "pdf_page": 392
+    },
+    "page_class": "fault_code_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": true,
+    "parameter_table_present": false,
+    "expected_tables": [
+      {
+        "table_type": "fault_code",
+        "required_columns": [
+          "code",
+          "cause",
+          "action"
+        ],
+        "cross_page_group": "siemens_fault_codes",
+        "expected_codes": [
+          "F410",
+          "F452"
+        ],
+        "minimum_row_count": 2,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 392,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "故障",
+      "原因",
+      "处理"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
+  },
+  {
+    "sample_id": "siemens_v20_zh_2017_p393",
+    "source": {
+      "source_id": "siemens-v20-zh-2017",
+      "vendor": "Siemens",
+      "manual_title": "SINAMICS V20 变频器操作说明",
+      "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+      "local_filename": "siemens-v20-zh.pdf",
+      "source_sha256": "1838cc2b5fcaf7b6d4616dbd900105b8c0afd17e90f975d401d58745a8f2340c",
+      "language": "zh-CN",
+      "page_bbox": [
+        0,
+        0,
+        595.32,
+        793.68
+      ],
+      "pdf_page": 393
+    },
+    "page_class": "fault_code_table",
+    "expected_tier": "vision",
+    "has_text_layer": true,
+    "fault_table_present": true,
+    "parameter_table_present": false,
+    "expected_tables": [
+      {
+        "table_type": "fault_code",
+        "required_columns": [
+          "code",
+          "cause",
+          "action"
+        ],
+        "cross_page_group": "siemens_alarm_codes",
+        "expected_codes": [
+          "A501",
+          "A502",
+          "A503",
+          "A504",
+          "A505",
+          "A506"
+        ],
+        "minimum_row_count": 7,
+        "expected_disposition": "indexed"
+      }
+    ],
+    "expected_source_page": 393,
+    "expected_block_types": [
+      "table"
+    ],
+    "expected_text_anchors": [
+      "报警代码列表",
+      "A501"
+    ],
+    "requires_bounding_box": true,
+    "expected_page_disposition": "accepted",
+    "rationale": "哈希固定的公开中文设备手册页面，用于真实解析、来源定位和表格结构验证。"
   }
 ]

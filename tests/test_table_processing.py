@@ -28,6 +28,36 @@ def test_classify_fault_code_table_from_header_and_code_signal() -> None:
     assert classify_table(table) is TableType.fault_code
 
 
+def test_expand_fault_table_with_code_and_name_in_same_chinese_cell() -> None:
+    table = ParsedTable(
+        table_id="siemens-faults",
+        headers=("故障", "原因", "处理"),
+        rows=(("F2过电压", "电源电压过高", "检查电源电压"),),
+        page_numbers=(383,),
+    )
+
+    assert classify_table(table) is TableType.fault_code
+    records = expand_fault_code_table(table).records
+    assert [(item.code, item.symptom, item.cause, item.resolution) for item in records] == [
+        ("F2", "过电压", "电源电压过高", "检查电源电压")
+    ]
+
+
+def test_expand_fault_table_combines_main_code_and_subcode() -> None:
+    table = ParsedTable(
+        table_id="boneng-faults",
+        headers=("序号", "故障名称", "故障子码", "子码含义", "解决对策"),
+        rows=(("1", "过流", "2", "过流2", "检查动力线"),),
+        page_numbers=(14,),
+    )
+
+    assert classify_table(table) is TableType.fault_code
+    records = expand_fault_code_table(table).records
+    assert [(item.code, item.symptom, item.cause, item.resolution) for item in records] == [
+        ("1.2", "过流", "过流2", "检查动力线")
+    ]
+
+
 def test_classify_parameter_table_from_header_signal() -> None:
     table = ParsedTable(
         table_id="t2",
@@ -77,6 +107,85 @@ def test_merge_continued_tables_removes_duplicate_header_and_merges_split_row() 
     )
 
 
+def test_limited_merge_joins_named_chinese_continuation_row() -> None:
+    first = ParsedTable(
+        table_id="faults-p1",
+        headers=("故障", "原因", "处理"),
+        rows=(("F52变频器软件故障", "读取信息失败", "说明"),),
+        page_numbers=(387,),
+        section_path=("故障与报警",),
+    )
+    second = ParsedTable(
+        table_id="faults-p2",
+        headers=("故障", "原因", "处理"),
+        rows=(("F52（接上）", "CRC 故障", "重新上电"),),
+        page_numbers=(388,),
+        section_path=("故障与报警",),
+    )
+
+    merged = merge_adjacent_table_fragments((first, second))
+
+    assert merged.parse_issues == ()
+    assert merged.tables[0].page_numbers == (387, 388)
+    assert merged.tables[0].rows == (
+        (
+            "F52变频器软件故障",
+            "读取信息失败 CRC 故障",
+            "说明 重新上电",
+        ),
+    )
+
+
+def test_limited_merge_joins_split_fault_name_before_named_continuation() -> None:
+    first = ParsedTable(
+        table_id="faults-p1",
+        headers=("故障", "原因", "处理"),
+        rows=(
+            ("F52", "读取信息失败", "说明"),
+            ("变频器软件故障", "", "读取变频器标识故障"),
+        ),
+        page_numbers=(387,),
+        section_path=("故障与报警",),
+    )
+    second = ParsedTable(
+        table_id="faults-p2",
+        headers=("故障", "原因", "处理"),
+        rows=(("F52（接上）", "", "重新上电"),),
+        page_numbers=(388,),
+        section_path=("故障与报警",),
+    )
+
+    merged = merge_adjacent_table_fragments((first, second))
+    expansion = expand_fault_code_table(merged.tables[0])
+
+    assert expansion.isolated_rows == ()
+    assert len(expansion.records) == 1
+    assert expansion.records[0].code == "F52"
+    assert expansion.records[0].symptom == "变频器软件故障"
+    assert expansion.records[0].resolution == "说明 读取变频器标识故障 重新上电"
+
+
+def test_limited_merge_joins_adjacent_rowspan_fault_continuations() -> None:
+    table = ParsedTable(
+        table_id="faults",
+        headers=("故障", "原因", "处理"),
+        rows=(
+            ("F11电机过热", "电机过载", "检查负载"),
+            ("F11电机过热", "低频运行", "检查温度"),
+            ("F12变频器过热", "冷却不足", "检查风扇"),
+        ),
+        page_numbers=(390,),
+        section_path=("故障与报警",),
+    )
+
+    merged = merge_adjacent_table_fragments((table,)).tables[0]
+    expansion = expand_fault_code_table(merged)
+
+    assert [record.code for record in expansion.records] == ["F11", "F12"]
+    assert expansion.records[0].cause == "电机过载 低频运行"
+    assert expansion.records[0].resolution == "检查负载 检查温度"
+
+
 def test_expand_fault_code_table_isolates_invalid_rows() -> None:
     table = ParsedTable(
         table_id="faults",
@@ -115,6 +224,19 @@ def test_parse_mineru_html_preserves_source_caption_and_spans() -> None:
     assert result.table.page_numbers == (5,)
     assert result.table.bounding_boxes == ((1.0, 2.0, 3.0, 4.0),)
     assert result.table.source_block_ids == ("block-1",)
+
+
+def test_parse_mineru_html_folds_unnamed_trailing_column_into_last_field() -> None:
+    result = parse_mineru_table_block(
+        _table_block(
+            "<table><tr><th>故障</th><th>原因</th><th>处理</th><th></th></tr>"
+            "<tr><td>F52（接上）</td><td></td><td>重新</td><td>上电</td></tr></table>"
+        )
+    )
+
+    assert result.table is not None
+    assert result.table.headers == ("故障", "原因", "处理")
+    assert result.table.rows == (("F52（接上）", "", "重新 上电"),)
 
 
 def test_classification_does_not_guess_fault_table_without_code_rows() -> None:

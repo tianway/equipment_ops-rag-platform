@@ -25,6 +25,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      postgres-migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
       milvus-standalone:
@@ -54,7 +56,8 @@ services:
       EQUIPMENT_OPS_TEI_RERANKER_URL: http://tei-reranker
       EQUIPMENT_OPS_EMBEDDING_MODEL_ID: bge-m3-onnx-int8
       EQUIPMENT_OPS_MINERU_BASE_URL: http://mineru-api:8000
-      EQUIPMENT_OPS_INGESTION_PARSER_BACKEND: ${EQUIPMENT_OPS_INGESTION_PARSER_BACKEND:-legacy}
+      EQUIPMENT_OPS_MINERU_CONFIG_FINGERPRINT: 6ff7446e1dcb443680fbf85a5cb790965e0839f0d344edb7e0ffb70c54489cbe
+      EQUIPMENT_OPS_INGESTION_PARSER_BACKEND: ${EQUIPMENT_OPS_INGESTION_PARSER_BACKEND:-mineru}
       EQUIPMENT_OPS_INGESTION_QUEUE_NAME: equipment_ops:ingestion
       EQUIPMENT_OPS_INGESTION_WORKER_MAX_JOBS: ${EQUIPMENT_OPS_INGESTION_WORKER_MAX_JOBS:-1}
       EQUIPMENT_OPS_INGESTION_JOB_TIMEOUT_SECONDS: ${EQUIPMENT_OPS_INGESTION_JOB_TIMEOUT_SECONDS:-3600}
@@ -67,6 +70,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      postgres-migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
       milvus-standalone:
@@ -87,9 +92,13 @@ services:
       MINERU_TOOLS_CONFIG_JSON: /etc/mineru/mineru.json
       MINERU_TABLE_MERGE_ENABLE: "0"
       MINERU_API_MAX_CONCURRENT_REQUESTS: "1"
+      MINERU_PROCESSING_WINDOW_SIZE: "4"
+      MINERU_INTRA_OP_NUM_THREADS: "1"
+      MINERU_INTER_OP_NUM_THREADS: "1"
+      MINERU_PDF_RENDER_THREADS: "1"
       MINERU_API_OUTPUT_ROOT: /var/lib/mineru/output
       MINERU_API_ENABLE_FASTAPI_DOCS: "0"
-    command: ["--host", "0.0.0.0", "--port", "8000", "--backend", "pipeline"]
+    command: ["--host", "0.0.0.0", "--port", "8000"]
     expose:
       - "8000"
     volumes:
@@ -105,8 +114,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "4.0"
-          memory: 8G
+          cpus: "2.0"
+          memory: 5G
 
   ui:
     build: .
@@ -134,6 +143,31 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  postgres-migrate:
+    image: postgres:17-alpine
+    environment:
+      PGPASSWORD: equipment_ops
+    command:
+      [
+        "psql",
+        "-h",
+        "postgres",
+        "-U",
+        "equipment_ops",
+        "-d",
+        "equipment_ops",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-f",
+        "/schema/schema.sql",
+      ]
+    volumes:
+      - ./src/equipment_ops_rag_platform/storage/postgres/schema.sql:/schema/schema.sql:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
 
   redis:
     image: redis:8-alpine

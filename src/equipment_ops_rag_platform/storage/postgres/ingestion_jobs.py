@@ -63,16 +63,16 @@ class PostgresIngestionJobRepository:
             row = await self._connection.fetchrow(
                 """
                 UPDATE ingestion_jobs
-                SET status = $4,
+                SET status = $4::text::ingestion_job_status,
                     stage = $5,
                     error_code = $6,
                     result = CASE WHEN $7::jsonb IS NULL THEN result ELSE $7::jsonb END,
                     started_at = CASE
-                        WHEN $4 = 'running' THEN COALESCE(started_at, now())
+                        WHEN $4::text = 'running' THEN COALESCE(started_at, now())
                         ELSE started_at
                     END,
                     completed_at = CASE
-                        WHEN $4 IN ('succeeded', 'failed', 'cancelled') THEN now()
+                        WHEN $4::text IN ('succeeded', 'failed', 'cancelled') THEN now()
                         ELSE completed_at
                     END,
                     updated_at = now()

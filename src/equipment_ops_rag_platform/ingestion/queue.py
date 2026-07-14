@@ -1252,7 +1252,7 @@ def _table_parent_unit(
         tenant_id=tenant_id,
         manual_id=manual_id,
         unit_type=UnitType.table,
-        text=_table_text(table),
+        text=_table_parent_text(table, table_type),
         source=SourceMetadata(
             document_id=document_id,
             source_filename=filename,
@@ -1300,6 +1300,18 @@ def _table_text(table: ParsedTable) -> str:
     rows = [" | ".join(table.headers)]
     rows.extend(" | ".join(row) for row in table.rows)
     return "\n".join(rows)
+
+
+def _table_parent_text(table: ParsedTable, table_type: TableType) -> str:
+    if table_type is TableType.unknown:
+        return _table_text(table)
+    context = [
+        " / ".join(table.section_path),
+        "；".join(table.caption),
+        " | ".join(table.headers),
+        f"共 {len(table.rows)} 行；完整内容见行级检索单元。",
+    ]
+    return "\n".join(part for part in context if part)
 
 
 def _parse_result(

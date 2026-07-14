@@ -84,6 +84,7 @@ async def test_job_repository_applies_legal_transition_with_compare_and_set() ->
     assert job.status is IngestionJobStatus.running
     update, args = connection.calls[1]
     assert "WHERE tenant_id = $1 AND id = $2 AND stage = $3" in update
+    assert "$4::text::ingestion_job_status" in update
     assert args[2] is IngestionJobStage.queued
     assert args[4] is IngestionJobStage.parsing
 

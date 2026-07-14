@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-07-13",
+  "captured_at": "2026-07-15",
   "target": "single-host development and factory deployment baseline",
   "host": {
     "cpu": "AMD Ryzen 7 5800H",
@@ -12,12 +12,37 @@
   },
   "mineru_service_budget": {
     "backend": "pipeline",
-    "cpu_limit": 4,
-    "memory_limit_gib": 8,
+    "cpu_limit": 2,
+    "cpu_accounting_tolerance_ratio": 0.05,
+    "memory_limit_gib": 5,
     "gpu_enabled": false,
+    "processing_window_pages": 4,
+    "onnx_intra_threads": 1,
+    "onnx_inter_threads": 1,
+    "pdf_render_threads": 1,
     "minimum_free_disk_gib": 20,
     "max_concurrent_jobs": 1,
     "single_job_timeout_seconds": 3600
   },
-  "acceptance_note": "Resource limits are performance and capacity baselines only; they do not relax parsing quality gates."
+  "observed_real_47_page_run": {
+    "docker_desktop_available_memory_gib": 8.728,
+    "mineru_peak_memory_mib": 4988.928,
+    "mineru_peak_cpu_cores": 2.069,
+    "gpu_memory_mib": 0,
+    "mineru_seconds": 530.393572,
+    "cache_rerun_seconds": 0.125552,
+    "qwen_vl_calls": 0,
+    "budget_passed": true,
+    "quality_gate_passed": true,
+    "config_fingerprint": "6ff7446e1dcb443680fbf85a5cb790965e0839f0d344edb7e0ffb70c54489cbe"
+  },
+  "observed_full_stack_17_page_run": {
+    "mineru_seconds": 197.759,
+    "readiness_and_query_probes": 18,
+    "failed_probes": 0,
+    "query_max_seconds": 0.16,
+    "query_average_seconds": 0.065,
+    "citations_remained_on_current_v2": true
+  },
+  "acceptance_note": "Docker enforces the 2-core limit; docker stats is accepted within 5% accounting jitter. Resource limits are performance and capacity baselines only and do not relax parsing quality gates."
 }

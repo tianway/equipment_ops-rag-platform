@@ -82,6 +82,32 @@ def test_quality_gate_allows_bounded_prose_degradation_when_page_is_covered() ->
     assert result.isolated_block_count == 1
 
 
+def test_quality_gate_uses_final_table_state_after_failed_visual_repair() -> None:
+    document = _adapter().normalize(
+        (
+            {"type": "text", "text": "可接受正文", "bbox": [1, 2, 3, 4], "page_idx": 0},
+            {
+                "type": "table",
+                "table_body": "<table><tr><td>F52</td><td>重新上电</td></tr></table>",
+                "bbox": [5, 6, 7, 8],
+                "page_idx": 0,
+            },
+        ),
+        total_pages=1,
+    )
+
+    result = evaluate_document_quality(
+        document,
+        parse_issues=[
+            {"code": "visual_repair_invalid", "retriable": False},
+            {"code": "table_header_conflict", "retriable": False},
+        ],
+    )
+
+    assert result.publishable is True
+    assert result.degraded is True
+
+
 def _adapter() -> MinerUContentListAdapter:
     return MinerUContentListAdapter(
         parser_version="3.4.4",

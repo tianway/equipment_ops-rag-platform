@@ -57,9 +57,9 @@ class Settings(BaseSettings):
     mineru_read_timeout_seconds: float = Field(default=600.0, gt=0)
     mineru_request_timeout_seconds: float = Field(default=900.0, gt=0)
     mineru_config_fingerprint: str = (
-        "bc78a42d8f3969224a29e068af0cb48a766eafdbab510b22cd90ca24fe6bb034"
+        "6ff7446e1dcb443680fbf85a5cb790965e0839f0d344edb7e0ffb70c54489cbe"
     )
-    ingestion_parser_backend: str = "legacy"
+    ingestion_parser_backend: str = "mineru"
     ingestion_queue_name: str = "equipment_ops:ingestion"
     ingestion_worker_max_jobs: int = Field(default=1, ge=1)
     ingestion_job_timeout_seconds: int = Field(default=3600, ge=60)

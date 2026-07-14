@@ -20,17 +20,24 @@ class ExpectedParserTier(StrEnum):
 
 
 class ParseQualitySource(BaseModel):
+    source_id: str
     vendor: str
     manual_title: str
     url: HttpUrl
+    local_filename: str
+    source_sha256: str
     pdf_page: int
-    language: str = "en"
+    language: str = "zh-CN"
+    page_bbox: tuple[float, float, float, float]
 
 
 class ExpectedTableAnnotation(BaseModel):
     table_type: str
     required_columns: tuple[str, ...]
     cross_page_group: str | None = None
+    expected_codes: tuple[str, ...] = ()
+    minimum_row_count: int = 1
+    expected_disposition: str = "indexed"
 
 
 class ParseQualityAnnotation(BaseModel):
@@ -44,6 +51,7 @@ class ParseQualityAnnotation(BaseModel):
     expected_tables: tuple[ExpectedTableAnnotation, ...] = ()
     expected_source_page: int | None = None
     expected_block_types: tuple[str, ...] = ()
+    expected_text_anchors: tuple[str, ...] = ()
     requires_bounding_box: bool = True
     expected_page_disposition: str = "accepted"
     rationale: str

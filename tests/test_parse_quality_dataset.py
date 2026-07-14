@@ -24,11 +24,9 @@ def test_parse_quality_dataset_covers_required_source_and_page_spectrum() -> Non
     languages = {annotation.source.language for annotation in annotations}
     page_classes = {annotation.page_class for annotation in annotations}
     zh_pages = sum(annotation.source.language == "zh-CN" for annotation in annotations)
-    en_pages = sum(annotation.source.language == "en" for annotation in annotations)
-
-    assert len(vendors) >= 4
-    assert {"en", "zh-CN"} <= languages
-    assert zh_pages > en_pages
+    assert vendors == {"Siemens", "博能"}
+    assert languages == {"zh-CN"}
+    assert zh_pages == 47
     assert {
         ParseQualityPageClass.clean_text,
         ParseQualityPageClass.procedure_text,
@@ -92,12 +90,7 @@ def test_parse_quality_dataset_contains_cross_page_table_groups() -> None:
         if table.cross_page_group
     }
 
-    assert {
-        "rockwell_qs_fault_codes",
-        "omron_q2v_fault_codes",
-        "abb_acs150_fault_messages",
-        "carrier_vfd_fault_codes",
-    } <= groups
+    assert {"boneng_fault_codes", "siemens_fault_codes"} <= groups
 
 
 def test_parse_quality_dataset_materializes_source_block_and_bbox_gold() -> None:
@@ -106,8 +99,11 @@ def test_parse_quality_dataset_materializes_source_block_and_bbox_gold() -> None
     assert len(annotations) == 47
     assert all(item.expected_source_page == item.source.pdf_page for item in annotations)
     assert all(item.expected_block_types for item in annotations)
+    assert all(item.expected_text_anchors for item in annotations)
     assert all(item.requires_bounding_box for item in annotations)
     assert all(item.expected_page_disposition == "accepted" for item in annotations)
+    assert all(len(item.source.source_sha256) == 64 for item in annotations)
+    assert all(item.source.page_bbox[2] > 0 for item in annotations)
 
 
 def test_public_chinese_manual_manifest_is_hash_pinned_and_not_redistributed() -> None:

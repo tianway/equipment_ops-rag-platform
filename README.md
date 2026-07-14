@@ -44,10 +44,14 @@ TEI embedding/reranker 默认从本地 `./models/` 离线挂载权重，`models/
 MinerU 固定为 `3.4.4` 的 CPU `pipeline + auto` 服务，模型同样只从本地目录挂载：
 
 ```bash
-hf download opendatalab/PDF-Extract-Kit-1.0 --revision ed6b654c018d742e65a17671e379c5e6ecc87ec9 --local-dir ./models/mineru-pipeline
+hf download opendatalab/PDF-Extract-Kit-1.0 --revision ed6b654c018d742e65a17671e379c5e6ecc87ec9 --include "models/Layout/PP-DocLayoutV2/*" "models/MFR/pp_formulanet_plus_m/*" "models/MFR/unimernet_hf_small_2503/*" "models/OCR/paddleocr_torch/*" "models/TabCls/paddle_table_cls/*" "models/TabRec/SlanetPlus/*" "models/TabRec/UnetStructure/*" --local-dir ./models/mineru-pipeline
 ```
 
-未完成真实 A/B 验收前，`EQUIPMENT_OPS_INGESTION_PARSER_BACKEND` 默认是 `legacy`。设为 `shadow` 时旧链继续发布、MinerU 只记录对比计数；门槛通过后才设为 `mineru`。回滚时改回 `legacy` 并重启 worker，已发布的当前版本不变。Qwen-VL 只处理异常页或表格裁剪，可用 `EQUIPMENT_OPS_VISION_FALLBACK_ENABLED=false` 完全关闭联网兜底；关键表异常会失败关闭，不会低置信入库。
+固定 47 页真实 A/B 已通过，`EQUIPMENT_OPS_INGESTION_PARSER_BACKEND` 默认是 `mineru`。设为 `shadow` 时旧链继续发布、MinerU 只记录隔离对比结果；回滚时改回 `legacy` 并重启 worker，已发布的当前版本和 MinerU 缓存都不变。Qwen-VL 只处理异常页或表格裁剪，可用 `EQUIPMENT_OPS_VISION_FALLBACK_ENABLED=false` 完全关闭联网兜底；关键表异常会失败关闭，不会低置信入库。
+
+单机完整栈默认将 MinerU 限为单任务、2 CPU、5 GiB，并把处理窗口降为 4 页、ONNX 线程限为 `1/1`；这是为 PostgreSQL、Milvus、TEI 和查询 API 保留资源，配置变更同时写入解析缓存指纹。MinerU 官方建议系统内存至少 16 GiB；Docker 可用内存低于该值时应优先扩容，不能用放宽质量门替代资源约束。
+
+真实评测使用两本哈希固定的公开中文手册，共 47 页；PDF 仅用于本地验证，不随仓库分发。执行 `uv run python scripts/run_real_parse_ab.py --base-url http://localhost:8003` 可复验，CI 只校验已审核的固定离线产物并明确提示真实 MinerU/Qwen 未在 CI 运行。
 
 本地解析抽样使用哈希固定的公开中文手册，不提交原 PDF：
 

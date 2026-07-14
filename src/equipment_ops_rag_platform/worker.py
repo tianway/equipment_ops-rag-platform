@@ -99,7 +99,26 @@ def _check_document_volume(root) -> None:
 async def _check_postgres_migration(pool: object) -> None:
     async with pool.acquire() as connection:  # type: ignore[attr-defined]
         ready = await connection.fetchval(
-            "SELECT to_regclass('public.ingestion_jobs') IS NOT NULL"
+            """
+            SELECT to_regclass('public.ingestion_jobs') IS NOT NULL
+               AND to_regclass('public.documents') IS NOT NULL
+               AND NOT EXISTS (
+                   SELECT required.column_name
+                   FROM unnest(ARRAY[
+                       'documents.storage_key',
+                       'documents.manual_version_id',
+                       'ingestion_jobs.manual_version_id',
+                       'ingestion_jobs.error_code'
+                   ]) AS required(column_name)
+                   WHERE NOT EXISTS (
+                       SELECT 1
+                       FROM information_schema.columns AS column_info
+                       WHERE column_info.table_schema = 'public'
+                         AND column_info.table_name = split_part(required.column_name, '.', 1)
+                         AND column_info.column_name = split_part(required.column_name, '.', 2)
+                   )
+               )
+            """
         )
     if ready is not True:
         raise RuntimeError("PostgreSQL ingestion_jobs migration is unavailable")

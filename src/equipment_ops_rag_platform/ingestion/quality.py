@@ -88,6 +88,7 @@ def evaluate_document_quality(
             str(issue.get("code"))
             for issue in parse_issues
             if issue.get("code") in CRITICAL_TABLE_ISSUES
+            and issue.get("retriable") is not False
         ),
         None,
     )

@@ -157,3 +157,21 @@ async def test_mark_failed_never_updates_current_version() -> None:
     assert "status IN ('staging', 'indexed')" in query
     assert "current_version_id" not in query
     assert args[-1] == "injected failure"
+
+
+@pytest.mark.anyio
+async def test_rollback_restores_archived_pointer_without_touching_units() -> None:
+    connection = FakeConnection(rows=[{"current_version_id": "version-1"}])
+    lifecycle = PostgresManualVersionLifecycle(FakePool(connection))  # type: ignore[arg-type]
+
+    await lifecycle.rollback(
+        tenant_id="tenant-1",
+        manual_id="manual-1",
+        manual_version_id="version-1",
+    )
+
+    _, query, _ = connection.calls[0]
+    assert "status = 'archived'" in query
+    assert "status = 'current'" in query
+    assert "SET current_version_id = $3" in query
+    assert "manual_units" not in query

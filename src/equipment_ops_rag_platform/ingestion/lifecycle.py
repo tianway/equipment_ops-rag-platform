@@ -55,6 +55,15 @@ class ManualVersionLifecycle(Protocol):
     ) -> None:
         """Atomically promote the indexed version and switch the current pointer."""
 
+    async def rollback(
+        self,
+        *,
+        tenant_id: str,
+        manual_id: str,
+        manual_version_id: str,
+    ) -> None:
+        """Atomically restore an archived version without changing Milvus data."""
+
     async def mark_failed(
         self,
         *,

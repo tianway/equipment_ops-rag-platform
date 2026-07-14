@@ -110,6 +110,8 @@ FAULT_CODE_HEADER_SYNONYMS = {
         "代码",
         "报警码",
         "报警代码",
+        "故障",
+        "报警",
     },
     "symptom": {
         "symptom",
@@ -119,8 +121,17 @@ FAULT_CODE_HEADER_SYNONYMS = {
         "现象",
         "报警内容",
         "故障描述",
+        "故障名称",
     },
-    "cause": {"cause", "reason", "possible cause", "原因", "故障原因", "可能原因"},
+    "cause": {
+        "cause",
+        "reason",
+        "possible cause",
+        "原因",
+        "故障原因",
+        "可能原因",
+        "子码含义",
+    },
     "resolution": {
         "resolution",
         "action",
@@ -132,6 +143,7 @@ FAULT_CODE_HEADER_SYNONYMS = {
         "措施",
         "解决方法",
         "排除方法",
+        "解决对策",
     },
 }
 PARAMETER_HEADER_SYNONYMS = {
@@ -142,6 +154,10 @@ PARAMETER_HEADER_SYNONYMS = {
 }
 DEFAULT_FAULT_CODE_PATTERN = re.compile(
     r"^[A-Z]{0,4}[.\-_]?[A-Z]{0,3}\d{1,5}(?:[.\-_][A-Z0-9]+)?$",
+    re.IGNORECASE,
+)
+FAULT_CODE_PREFIX_PATTERN = re.compile(
+    r"^([A-Z]{0,4}[.\-_]?[A-Z]{0,3}\d{1,5}(?:[.\-_][A-Z0-9]+)?)",
     re.IGNORECASE,
 )
 
@@ -187,6 +203,7 @@ def parse_mineru_table_block(block: NormalizedBlock) -> ParsedTableResult:
     if any(len(row) != column_count for row in raw_body):
         issues.append(_table_issue("table_column_count_conflict", block, retriable=True))
     body = tuple(_normalize_row(row, column_count=column_count) for row in raw_body)
+    headers, body = _collapse_unnamed_trailing_columns(headers, body)
     if not body:
         issues.append(_table_issue("table_has_no_body_rows", block, retriable=True))
 
@@ -217,10 +234,10 @@ def parse_mineru_table_block(block: NormalizedBlock) -> ParsedTableResult:
 
 
 def classify_table(table: ParsedTable) -> TableType:
-    code_column_index = _find_header_index(table.headers, FAULT_CODE_HEADER_SYNONYMS["code"])
+    code_column_index = _fault_code_column_index(table.headers)
     if code_column_index is not None and any(
         code_column_index < len(row)
-        and DEFAULT_FAULT_CODE_PATTERN.fullmatch(row[code_column_index].strip())
+        and _split_fault_code_cell(row[code_column_index])[0] is not None
         for row in table.rows
     ):
         return TableType.fault_code
@@ -236,7 +253,7 @@ def classify_table(table: ParsedTable) -> TableType:
 
 
 def is_suspected_fault_code_table(table: ParsedTable) -> bool:
-    return _find_header_index(table.headers, FAULT_CODE_HEADER_SYNONYMS["code"]) is not None
+    return _fault_code_column_index(table.headers) is not None
 
 
 def merge_adjacent_table_fragments(tables: tuple[ParsedTable, ...]) -> TableMergeResult:
@@ -245,8 +262,9 @@ def merge_adjacent_table_fragments(tables: tuple[ParsedTable, ...]) -> TableMerg
     ordered = sorted(tables, key=lambda item: (min(item.page_numbers), item.source_order))
     merged: list[ParsedTable] = []
     issues: list[TableParseIssue] = []
-    current = ordered[0]
-    for candidate in ordered[1:]:
+    current = _merge_internal_fault_name_rows(ordered[0])
+    for raw_candidate in ordered[1:]:
+        candidate = _merge_internal_fault_name_rows(raw_candidate)
         signal = _continuation_signal(current, candidate)
         if signal and _can_merge(current, candidate):
             current = _merge_pair(current, candidate)
@@ -287,7 +305,7 @@ def expand_fault_code_table(
     *,
     code_pattern: re.Pattern[str] = DEFAULT_FAULT_CODE_PATTERN,
 ) -> FaultCodeExpansionResult:
-    code_index = _find_header_index(table.headers, FAULT_CODE_HEADER_SYNONYMS["code"])
+    code_index = _fault_code_column_index(table.headers)
     if code_index is None:
         raise ValueError("fault code table requires a code column")
     symptom_index = _find_header_index(table.headers, FAULT_CODE_HEADER_SYNONYMS["symptom"])
@@ -295,14 +313,20 @@ def expand_fault_code_table(
     resolution_index = _find_header_index(
         table.headers, FAULT_CODE_HEADER_SYNONYMS["resolution"]
     )
+    subcode_index = _find_header_index(table.headers, {"故障子码"})
 
     records: list[FaultCodeRecord] = []
     isolated_rows: list[IsolatedTableRow] = []
     for row_index, row in enumerate(table.rows):
-        code = _cell(row, code_index)
-        symptom = _cell(row, symptom_index)
+        raw_code = _cell(row, code_index)
+        code, embedded_symptom = _split_fault_code_cell(raw_code)
+        symptom = _cell(row, symptom_index) or embedded_symptom
         cause = _cell(row, cause_index)
         resolution = _cell(row, resolution_index)
+        if code and subcode_index is not None:
+            subcode = _cell(row, subcode_index)
+            if subcode and re.fullmatch(r"[A-Z0-9]+", subcode, re.IGNORECASE):
+                code = f"{code}.{subcode}"
         if not code or not code_pattern.fullmatch(code):
             isolated_rows.append(_isolated_row(table, row, row_index, "invalid_code"))
             continue
@@ -327,6 +351,28 @@ def expand_fault_code_table(
             )
         )
     return FaultCodeExpansionResult(records=tuple(records), isolated_rows=tuple(isolated_rows))
+
+
+def _fault_code_column_index(headers: tuple[str, ...]) -> int | None:
+    direct = _find_header_index(headers, FAULT_CODE_HEADER_SYNONYMS["code"])
+    if direct is not None:
+        return direct
+    normalized = {_normalize_header(header): index for index, header in enumerate(headers)}
+    if {"序号", "故障名称", "故障子码"}.issubset(normalized):
+        return normalized["序号"]
+    return None
+
+
+def _split_fault_code_cell(value: str | None) -> tuple[str | None, str | None]:
+    if not value:
+        return None, None
+    compact = value.strip()
+    match = FAULT_CODE_PREFIX_PATTERN.match(compact)
+    if match is None:
+        return None, None
+    code = match.group(1)
+    symptom = compact[match.end() :].strip(" ：:-—（）()") or None
+    return code, symptom
 
 
 def expand_parameter_table(table: ParsedTable) -> ParameterExpansionResult:
@@ -456,6 +502,10 @@ def _continuation_signal(first: ParsedTable, second: ParsedTable) -> bool:
     return (
         first.table_id == second.table_id
         or second.continuation_hint
+        or (
+            first.section_path == second.section_path
+            and _normalized_headers(first.headers) == _normalized_headers(second.headers)
+        )
         or any(_is_duplicate_header_row(row, first.headers) for row in second.rows[:1])
         or bool(second.rows and second.rows[0] and not second.rows[0][0].strip())
     )
@@ -476,7 +526,17 @@ def _merge_pair(first: ParsedTable, second: ParsedTable) -> ParsedTable:
     for row in second.rows:
         if _is_duplicate_header_row(row, first.headers):
             continue
-        if merged_rows and row and not row[0].strip():
+        if (
+            merged_rows
+            and _fault_name_is_embedded(first.headers)
+            and _is_split_fault_name_row(merged_rows[-1], row)
+        ):
+            merged_rows[-1] = _merge_split_row(merged_rows[-1], row)
+        elif merged_rows and _is_repeated_fault_code_row(merged_rows[-1], row):
+            merged_rows[-1] = _merge_named_continuation_row(merged_rows[-1], row)
+        elif merged_rows and _is_named_continuation_row(merged_rows[-1], row):
+            merged_rows[-1] = _merge_named_continuation_row(merged_rows[-1], row)
+        elif merged_rows and row and not row[0].strip():
             merged_rows[-1] = _merge_split_row(merged_rows[-1], row)
         else:
             merged_rows.append(row)
@@ -490,6 +550,74 @@ def _merge_pair(first: ParsedTable, second: ParsedTable) -> ParsedTable:
                 dict.fromkeys((*first.source_block_ids, *second.source_block_ids))
             ),
         }
+    )
+
+
+def _is_named_continuation_row(
+    previous: tuple[str, ...], continuation: tuple[str, ...]
+) -> bool:
+    if not previous or not continuation:
+        return False
+    previous_code, _ = _split_fault_code_cell(previous[0])
+    continuation_code, _ = _split_fault_code_cell(continuation[0])
+    marker = continuation[0].lower()
+    return (
+        previous_code is not None
+        and previous_code == continuation_code
+        and ("接上" in marker or "续" in marker or "continued" in marker)
+    )
+
+
+def _is_split_fault_name_row(
+    previous: tuple[str, ...], continuation: tuple[str, ...]
+) -> bool:
+    if len(previous) != len(continuation) or len(previous) < 2:
+        return False
+    previous_code, previous_symptom = _split_fault_code_cell(previous[0])
+    continuation_code, _ = _split_fault_code_cell(continuation[0])
+    return (
+        previous_code is not None
+        and previous_symptom is None
+        and continuation_code is None
+        and bool(continuation[0].strip())
+        and any(cell.strip() for cell in continuation[1:])
+    )
+
+
+def _merge_internal_fault_name_rows(table: ParsedTable) -> ParsedTable:
+    if not is_suspected_fault_code_table(table):
+        return table
+    embedded_name = _fault_name_is_embedded(table.headers)
+    merged_rows: list[tuple[str, ...]] = []
+    for row in table.rows:
+        if merged_rows and _is_repeated_fault_code_row(merged_rows[-1], row):
+            merged_rows[-1] = _merge_named_continuation_row(merged_rows[-1], row)
+        elif (
+            merged_rows
+            and embedded_name
+            and _is_split_fault_name_row(merged_rows[-1], row)
+        ):
+            merged_rows[-1] = _merge_split_row(merged_rows[-1], row)
+        else:
+            merged_rows.append(row)
+    return table.model_copy(update={"rows": tuple(merged_rows)})
+
+
+def _fault_name_is_embedded(headers: tuple[str, ...]) -> bool:
+    return _find_header_index(headers, FAULT_CODE_HEADER_SYNONYMS["symptom"]) is None
+
+
+def _is_repeated_fault_code_row(
+    previous: tuple[str, ...], continuation: tuple[str, ...]
+) -> bool:
+    if len(previous) != len(continuation) or not previous:
+        return False
+    previous_code, _ = _split_fault_code_cell(previous[0])
+    continuation_code, _ = _split_fault_code_cell(continuation[0])
+    return (
+        previous_code is not None
+        and previous_code == continuation_code
+        and _normalize_header(previous[0]) == _normalize_header(continuation[0])
     )
 
 
@@ -537,6 +665,18 @@ def _normalize_row(row: tuple[str, ...], *, column_count: int) -> tuple[str, ...
     return tuple((*row[:column_count], *("" for _ in range(max(0, column_count - len(row))))))
 
 
+def _collapse_unnamed_trailing_columns(
+    headers: tuple[str, ...], rows: tuple[tuple[str, ...], ...]
+) -> tuple[tuple[str, ...], tuple[tuple[str, ...], ...]]:
+    while len(headers) > 1 and not headers[-1].strip():
+        headers = headers[:-1]
+        rows = tuple(
+            (*row[: len(headers) - 1], " ".join(row[len(headers) - 1 :]).strip())
+            for row in rows
+        )
+    return headers, rows
+
+
 def _normalize_header(value: str) -> str:
     return " ".join(value.strip().lower().split())
 
@@ -562,6 +702,13 @@ def _merge_split_row(previous: tuple[str, ...], continuation: tuple[str, ...]) -
         " ".join(part for part in (left, right) if part).strip()
         for left, right in zip(previous, continuation, strict=True)
     )
+
+
+def _merge_named_continuation_row(
+    previous: tuple[str, ...], continuation: tuple[str, ...]
+) -> tuple[str, ...]:
+    merged = _merge_split_row(previous, continuation)
+    return (previous[0], *merged[1:])
 
 
 def _cell(row: tuple[str, ...], index: int | None) -> str | None:

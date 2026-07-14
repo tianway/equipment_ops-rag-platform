@@ -31,7 +31,7 @@ from equipment_ops_rag_platform.ingestion.queue import (
     IngestionPipeline,
     ingest_document,
 )
-from equipment_ops_rag_platform.ingestion.tables import ParsedTable
+from equipment_ops_rag_platform.ingestion.tables import ParsedTable, TableType
 from equipment_ops_rag_platform.model_serving.types import EmbeddingBatch, ParsedVisualPage
 from equipment_ops_rag_platform.storage.milvus import VersionSnapshotReconciliation
 
@@ -96,7 +96,6 @@ async def test_ingest_document_runs_full_pipeline_and_writes_tenant_units() -> N
         }
     ]
     assert all(vector == (0.1, 0.2, 0.3) for vector in store.vectors)
-
     cached = cache.get_visual_page(
         ParseCacheKey(
             input_fingerprint="document:abcdef1234567890:page:2",
@@ -106,6 +105,24 @@ async def test_ingest_document_runs_full_pipeline_and_writes_tenant_units() -> N
     )
     assert cached is not None
     assert cached.text == "视觉解析页"
+
+
+def test_structured_table_parent_uses_bounded_context_instead_of_all_rows() -> None:
+    table = ParsedTable(
+        table_id="faults",
+        headers=("故障", "原因", "处理"),
+        rows=tuple((f"F{index}", "原因" * 100, "处理" * 100) for index in range(100)),
+        page_numbers=(1, 2),
+        caption=("故障代码列表",),
+        section_path=("故障与报警",),
+    )
+
+    text = ingestion_queue_module._table_parent_text(table, TableType.fault_code)
+
+    assert len(text) < 8192
+    assert "故障代码列表" in text
+    assert "共 100 行" in text
+    assert "F99" not in text
 
 
 @pytest.mark.anyio

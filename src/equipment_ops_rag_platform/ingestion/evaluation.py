@@ -13,6 +13,8 @@ class ParsedPageEvaluation(BaseModel):
     page_disposition_matched: bool
     source_page_matched: bool
     required_bbox_present: bool
+    text_anchors_matched: bool = True
+    expected_block_types_matched: bool = True
     fault_true_positive_fields: int = Field(default=0, ge=0)
     fault_false_positive_fields: int = Field(default=0, ge=0)
     fault_false_negative_fields: int = Field(default=0, ge=0)
@@ -33,6 +35,8 @@ class ParseEvaluationSummary(BaseModel):
     sample_count: int
     page_disposition_coverage: float
     source_page_accuracy: float
+    text_anchor_coverage: float
+    expected_block_type_coverage: float
     fault_field_precision: float
     fault_field_recall: float
     invalid_fault_rows_indexed: int
@@ -80,6 +84,10 @@ def assert_candidate_parse_quality(report: ParseABReport) -> None:
         failures.append("page disposition coverage must be 100%")
     if candidate.source_page_accuracy < 1.0:
         failures.append("source page accuracy must be 100%")
+    if candidate.text_anchor_coverage < 1.0:
+        failures.append("required text anchor coverage must be 100%")
+    if candidate.expected_block_type_coverage < 1.0:
+        failures.append("expected block type coverage must be 100%")
     if candidate.invalid_fault_rows_indexed:
         failures.append("invalid fault rows indexed must be zero")
     if candidate.fault_field_precision < 0.98:
@@ -114,6 +122,12 @@ def _summarize(results: tuple[ParsedPageEvaluation, ...]) -> ParseEvaluationSumm
                 for result in results
             )
             / len(results)
+        ),
+        text_anchor_coverage=(
+            sum(result.text_anchors_matched for result in results) / len(results)
+        ),
+        expected_block_type_coverage=(
+            sum(result.expected_block_types_matched for result in results) / len(results)
         ),
         fault_field_precision=(
             true_positive / precision_denominator if precision_denominator else 1.0

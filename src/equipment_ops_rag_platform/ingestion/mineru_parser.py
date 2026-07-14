@@ -80,6 +80,7 @@ class MinerUDocumentParser:
             config_fingerprint=self._config_fingerprint,
         )
         result = self._parse_cache.get_mineru_result(cache_key) if self._parse_cache else None
+        cache_hit = result is not None
         if result is None:
             record_ingestion_component(component="mineru_cache", result="miss")
             result = await asyncio.to_thread(self._client.parse_pdf, content, filename=filename)
@@ -120,6 +121,10 @@ class MinerUDocumentParser:
                     issue.code == "empty_table_body" for issue in normalized.parse_issues
                 )
             ),
+            diagnostics={
+                "parse_cache": "hit" if cache_hit else "miss",
+                "qwen_vl_calls": len(visual_pages),
+            },
         )
 
 

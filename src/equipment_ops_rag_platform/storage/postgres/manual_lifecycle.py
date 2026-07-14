@@ -213,6 +213,52 @@ class PostgresManualVersionLifecycle:
             except Exception as exc:
                 raise ManualVersionLifecycleError("marking manual version failed") from exc
 
+    async def rollback(
+        self,
+        *,
+        tenant_id: str,
+        manual_id: str,
+        manual_version_id: str,
+    ) -> None:
+        connection = await self._connection()
+        async with connection as database:
+            try:
+                row = await database.fetchrow(
+                    """
+                    WITH target AS (
+                        SELECT id
+                        FROM manual_versions
+                        WHERE tenant_id = $1 AND manual_id = $2 AND id = $3
+                          AND status = 'archived'
+                    ), demoted AS (
+                        UPDATE manual_versions
+                        SET status = 'archived', updated_at = now()
+                        WHERE tenant_id = $1 AND manual_id = $2
+                          AND status = 'current' AND id <> $3
+                          AND EXISTS (SELECT 1 FROM target)
+                        RETURNING id
+                    ), promoted AS (
+                        UPDATE manual_versions
+                        SET status = 'current', updated_at = now()
+                        WHERE tenant_id = $1 AND manual_id = $2 AND id = $3
+                          AND EXISTS (SELECT 1 FROM target)
+                        RETURNING id
+                    )
+                    UPDATE manuals
+                    SET current_version_id = $3, updated_at = now()
+                    WHERE tenant_id = $1 AND id = $2
+                      AND EXISTS (SELECT 1 FROM promoted)
+                    RETURNING current_version_id
+                    """,
+                    tenant_id,
+                    manual_id,
+                    manual_version_id,
+                )
+            except Exception as exc:
+                raise ManualVersionLifecycleError("rolling back manual version failed") from exc
+        if row is None:
+            raise ManualVersionLifecycleError("archived version could not be restored")
+
     async def _connection(self):
         if self._pool is None:
             raise ManualVersionLifecycleError("PostgreSQL unavailable for manual version lifecycle")
