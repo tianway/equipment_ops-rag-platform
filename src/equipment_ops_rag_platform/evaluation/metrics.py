@@ -19,6 +19,8 @@ class RetrievalEvaluationResult(BaseModel):
     retrieved_unit_ids: tuple[str, ...]
     gold_unit_ids: tuple[str, ...] = ()
     bm25_gold_rank: int | None = None
+    out_of_scope_candidate_count: int = Field(default=0, ge=0)
+    unexpected_retrieval_count: int = Field(default=0, ge=0)
 
 
 class GenerationEvaluationResult(BaseModel):
@@ -36,6 +38,7 @@ class DomainEvaluationResult(BaseModel):
     citation_page_correct: bool | None = None
     coreference_rewrite_correct: bool | None = None
     topic_shift_preserved: bool | None = None
+    out_of_scope_citation_count: int = Field(default=0, ge=0)
 
 
 class EvaluationMetricSet(BaseModel):
@@ -50,6 +53,17 @@ class EvaluationMetricSet(BaseModel):
     citation_page_accuracy: float | None = None
     coreference_rewrite_accuracy: float | None = None
     topic_shift_preservation_accuracy: float | None = None
+    out_of_scope_candidate_count: int = 0
+    out_of_scope_citation_count: int = 0
+    unexpected_retrieval_count: int = 0
+
+    @property
+    def scope_isolation_passed(self) -> bool:
+        return not (
+            self.out_of_scope_candidate_count
+            or self.out_of_scope_citation_count
+            or self.unexpected_retrieval_count
+        )
 
 
 class EvaluationMetricsReport(BaseModel):
@@ -134,7 +148,26 @@ def _compute_metric_set(
         topic_shift_preservation_accuracy=_boolean_rate(
             result.topic_shift_preserved for result in domain_results
         ),
+        out_of_scope_candidate_count=sum(
+            result.out_of_scope_candidate_count for result in retrieval_results
+        ),
+        out_of_scope_citation_count=sum(
+            result.out_of_scope_citation_count for result in domain_results
+        ),
+        unexpected_retrieval_count=sum(
+            result.unexpected_retrieval_count for result in retrieval_results
+        ),
     )
+
+
+def assert_scope_isolation(metrics: EvaluationMetricSet) -> None:
+    if not metrics.scope_isolation_passed:
+        raise AssertionError(
+            "scope isolation failed: "
+            f"candidates={metrics.out_of_scope_candidate_count}, "
+            f"citations={metrics.out_of_scope_citation_count}, "
+            f"unexpected_retrieval={metrics.unexpected_retrieval_count}"
+        )
 
 
 def _case_count(*result_groups: Sequence[BaseModel]) -> int:

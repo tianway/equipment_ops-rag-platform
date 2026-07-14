@@ -13,5 +13,6 @@ class FAQRepository(Protocol):
         *,
         tenant_id: str,
         normalized_question: str,
+        manual_id: str | None,
     ) -> FAQRecordPair | None:
         """Return a published FAQ record and its canonical record."""

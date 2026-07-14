@@ -1,5 +1,7 @@
+from equipment_ops_rag_platform.domain import ManualRetrievalScope
 from equipment_ops_rag_platform.faq.management import FAQValidationError
 from equipment_ops_rag_platform.faq.models import FAQSource
+from equipment_ops_rag_platform.retrieval import RetrievalScopeViolation
 from equipment_ops_rag_platform.storage.milvus import MilvusManualUnitStore
 
 
@@ -15,12 +17,20 @@ class MilvusFAQSourceValidator:
         manual_version: str | None,
         sources: tuple[FAQSource, ...],
     ) -> None:
-        unit_ids = tuple(dict.fromkeys(source.unit_id for source in sources))
-        units = self._store.get_units_by_ids(
-            tenant_id=tenant_id,
-            unit_ids=unit_ids,
-            current_manual_version=manual_version,
-        )
+        if manual_id is None or manual_version is None:
+            raise FAQValidationError("FAQ sources require a manual and current version")
+        try:
+            scope = ManualRetrievalScope(
+                tenant_id=tenant_id,
+                manual_id=manual_id,
+                manual_version_id=manual_version,
+            )
+            unit_ids = tuple(dict.fromkeys(source.unit_id for source in sources))
+            units = self._store.get_units_by_ids(scope=scope, unit_ids=unit_ids)
+        except (ValueError, RetrievalScopeViolation) as exc:
+            raise FAQValidationError(
+                "FAQ source is missing or outside the configured scope"
+            ) from exc
         units_by_id = {unit.unit_id: unit for unit in units}
         for source in sources:
             unit = units_by_id.get(source.unit_id)
@@ -34,3 +44,10 @@ class MilvusFAQSourceValidator:
                 raise FAQValidationError("FAQ source is outside the configured manual")
             if manual_version is not None and unit.manual_version != manual_version:
                 raise FAQValidationError("FAQ source is outside the configured manual version")
+            if source.document_id is not None and unit.document_id != source.document_id:
+                raise FAQValidationError("FAQ source document identity does not match")
+            if (
+                source.logical_unit_id is not None
+                and unit.logical_unit_id != source.logical_unit_id
+            ):
+                raise FAQValidationError("FAQ source logical identity does not match")

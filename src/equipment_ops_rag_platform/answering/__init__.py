@@ -10,6 +10,12 @@ from equipment_ops_rag_platform.answering.citations import (
     InvalidCitation,
     validate_generated_answer_citations,
 )
+from equipment_ops_rag_platform.answering.evidence_review import (
+    EvidenceReviewRepository,
+    EvidenceReviewResult,
+    EvidenceReviewStatus,
+    classify_evidence_review,
+)
 from equipment_ops_rag_platform.answering.generation import (
     AnswerSegment,
     GeneratedAnswer,
@@ -31,12 +37,16 @@ __all__ = [
     "AnswerSegment",
     "CitationValidationResult",
     "DirectFaultCodeAnswer",
+    "EvidenceReviewRepository",
+    "EvidenceReviewResult",
+    "EvidenceReviewStatus",
     "GeneratedAnswer",
     "InvalidCitation",
     "ProvenanceValidationResult",
     "RecallThresholdGate",
     "UnsupportedSegment",
     "assemble_direct_fault_code_answer",
+    "classify_evidence_review",
     "generate_grounded_answer",
     "validate_answer_provenance",
     "validate_generated_answer_citations",

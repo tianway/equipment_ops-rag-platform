@@ -1,5 +1,6 @@
 from equipment_ops_rag_platform.observability import (
     GenerationTrace,
+    IngestionTrace,
     LangfuseTraceRecorder,
     ModelCost,
     ProvenanceTrace,
@@ -9,6 +10,29 @@ from equipment_ops_rag_platform.observability import (
     RetrievalTrace,
     RewriteTrace,
 )
+
+
+def test_ingestion_trace_contains_only_bounded_decision_metadata() -> None:
+    client = FakeLangfuseClient()
+
+    LangfuseTraceRecorder(client).record_ingestion_trace(
+        IngestionTrace(
+            trace_id="job-1",
+            tenant_id="tenant-1",
+            ingestion_job_id="job-1",
+            manual_id="manual-1",
+            manual_version_id="version-1",
+            parser_version="mineru-3.4.4",
+            outcome="succeeded",
+            metadata={"unit_count": 12, "parse_issue_count": 1},
+        )
+    )
+
+    trace = client.traces[0]
+    assert trace["name"] == "equipment_ops_rag_ingestion"
+    assert trace["metadata"]["ingestion_job_id"] == "job-1"
+    assert "text" not in trace["metadata"]
+    assert "image" not in trace["metadata"]
 
 
 def test_langfuse_trace_recorder_records_rag_stages_and_costs() -> None:

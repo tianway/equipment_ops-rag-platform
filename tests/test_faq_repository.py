@@ -42,15 +42,16 @@ class FakeRepository:
     ) -> None:
         self.pair = pair
         self.error = error
-        self.calls: list[tuple[str, str]] = []
+        self.calls: list[tuple[str, str, str | None]] = []
 
     async def find_by_normalized_question(
         self,
         *,
         tenant_id: str,
         normalized_question: str,
+        manual_id: str | None,
     ) -> FAQRecordPair | None:
-        self.calls.append((tenant_id, normalized_question))
+        self.calls.append((tenant_id, normalized_question, manual_id))
         if self.error:
             raise FAQRepositoryError("unavailable")
         return self.pair
@@ -64,6 +65,7 @@ async def test_postgres_faq_repository_uses_one_tenant_scoped_self_join() -> Non
     pair = await repository.find_by_normalized_question(
         tenant_id="tenant-1",
         normalized_question="故障怎么复位",
+        manual_id="manual-1",
     )
 
     assert pair is not None
@@ -75,7 +77,7 @@ async def test_postgres_faq_repository_uses_one_tenant_scoped_self_join() -> Non
     assert query.count("FROM faq_entries") == 1
     assert "LEFT JOIN faq_entries" in query
     assert "matched.tenant_id = $1" in query
-    assert args == ("tenant-1", "故障怎么复位")
+    assert args == ("tenant-1", "故障怎么复位", "manual-1")
 
 
 @pytest.mark.anyio
@@ -87,6 +89,7 @@ async def test_postgres_faq_repository_wraps_driver_errors() -> None:
         await repository.find_by_normalized_question(
             tenant_id="tenant-1",
             normalized_question="故障怎么复位",
+            manual_id=None,
         )
 
 
@@ -104,7 +107,7 @@ async def test_faq_matcher_resolves_alias_to_canonical_answer() -> None:
     assert match.reason is FAQMatchReason.exact_question
     assert match.matched is not None and match.matched.id == ALIAS_ID
     assert match.canonical is not None and match.canonical.id == CANONICAL_ID
-    assert repository.calls == [("tenant-1", "故障怎么复位")]
+    assert repository.calls == [("tenant-1", "故障怎么复位", "manual-1")]
 
 
 @pytest.mark.anyio

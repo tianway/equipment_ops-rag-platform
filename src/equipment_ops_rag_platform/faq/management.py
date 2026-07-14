@@ -55,6 +55,7 @@ class FAQAdminRepository(Protocol):
         tenant_id: str,
         payload: FAQCreate,
         normalized_question: str,
+        manual_id: str | None,
         actor_id: str,
     ) -> FAQRecord:
         """Create a draft FAQ record."""
@@ -192,6 +193,7 @@ class FAQManagementService:
             tenant_id=tenant_id,
             faq_id=faq_id,
             normalized_question=record.normalized_question,
+            manual_id=record.manual_id,
         ):
             raise FAQConflictError("normalized question already published")
         if record.canonical_faq_id is None:

@@ -1,3 +1,4 @@
+from equipment_ops_rag_platform.domain import ManualRetrievalScope
 from equipment_ops_rag_platform.retrieval import RerankedRecallHit, expand_small_to_big
 from equipment_ops_rag_platform.storage.milvus.store import MilvusRetrievedUnit
 
@@ -15,6 +16,7 @@ def test_expand_small_to_big_uses_parent_for_generation_context() -> None:
                 rrf_score=0.02,
             ),
         ),
+        scope=_scope(),
         parent_units_by_id={"section-1": parent},
     )
 
@@ -35,6 +37,7 @@ def test_expand_small_to_big_groups_multiple_child_hits_under_same_parent() -> N
             RerankedRecallHit(unit=first, rerank_score=0.7, rank=2, rrf_score=0.02),
             RerankedRecallHit(unit=second, rerank_score=0.9, rank=1, rrf_score=0.01),
         ),
+        scope=_scope(),
         parent_units_by_id={"section-1": parent},
     )
 
@@ -53,6 +56,7 @@ def test_expand_small_to_big_keeps_hit_when_parent_is_missing() -> None:
 
     expanded = expand_small_to_big(
         (RerankedRecallHit(unit=child, rerank_score=0.4, rank=3, rrf_score=0.01),),
+        scope=_scope(),
         parent_units_by_id={},
     )
 
@@ -70,11 +74,19 @@ def _unit(
         unit_id=unit_id,
         tenant_id="tenant-1",
         document_id="doc-1",
-        manual_id="manual-1",
-        manual_version="2026.1",
+        manual_id="00000000-0000-0000-0000-000000000101",
+        manual_version="00000000-0000-0000-0000-000000000201",
         unit_type="prose",
         parent_unit_id=parent_unit_id,
         text=text or f"{unit_id} text",
         embedding_model_id="BAAI/bge-m3",
         parser_version="parser-v1",
+    )
+
+
+def _scope() -> ManualRetrievalScope:
+    return ManualRetrievalScope(
+        tenant_id="tenant-1",
+        manual_id="00000000-0000-0000-0000-000000000101",
+        manual_version_id="00000000-0000-0000-0000-000000000201",
     )

@@ -1,0 +1,26 @@
+[
+  {
+    "source_id": "boneng-am-zh-2025",
+    "vendor": "博能",
+    "manual_title": "AM变频驱动器使用手册",
+    "language": "zh-CN",
+    "url": "https://www.boneng.com/admind5h8/uploadfile/AM%E5%8F%98%E9%A2%91%E9%A9%B1%E5%8A%A8%E5%99%A8%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.pdf",
+    "sha256": "8b6f2289f4a13f14c1b0b72c6c100658dc75de6248e4e28abf271efd9f8b8549",
+    "content_length": 5557950,
+    "local_filename": "boneng-am-zh.pdf",
+    "redistribution": "not_reviewed_do_not_commit_pdf",
+    "usage": "local_validation_only"
+  },
+  {
+    "source_id": "siemens-v20-zh-2017",
+    "vendor": "Siemens",
+    "manual_title": "SINAMICS V20 变频器操作说明",
+    "language": "zh-CN",
+    "url": "https://cache.industry.siemens.com/dl/files/304/109751304/att_931911/v1/V20_op_instr_0817_zh-CHS.pdf",
+    "sha256": "1838cc2b5fcaf7b6d4616dbd900105b8c0afd17e90f975d401d58745a8f2340c",
+    "content_length": 28363217,
+    "local_filename": "siemens-v20-zh.pdf",
+    "redistribution": "vendor_terms_do_not_commit_pdf",
+    "usage": "local_validation_only"
+  }
+]

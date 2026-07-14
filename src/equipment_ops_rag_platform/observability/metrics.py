@@ -70,3 +70,42 @@ def set_ingestion_queue_depth(depth: float) -> None:
 def increment_ingestion_queue_depth(delta: float) -> None:
     current = metrics_registry.gauge_value(INGESTION_QUEUE_DEPTH_METRIC)
     set_ingestion_queue_depth(current + delta)
+
+
+def record_ingestion_stage(stage: str) -> None:
+    metrics_registry.increment(
+        "equipment_ops_ingestion_stage_total",
+        labels={"stage": stage},
+    )
+
+
+def record_ingestion_duration(*, outcome: str, seconds: float) -> None:
+    labels = {"outcome": outcome}
+    metrics_registry.increment("equipment_ops_ingestion_duration_seconds_sum", seconds, labels)
+    metrics_registry.increment("equipment_ops_ingestion_duration_seconds_count", labels=labels)
+    metrics_registry.increment("equipment_ops_ingestion_results_total", labels=labels)
+
+
+def record_ingestion_component(*, component: str, result: str) -> None:
+    metrics_registry.increment(
+        "equipment_ops_ingestion_component_total",
+        labels={"component": component, "result": result},
+    )
+
+
+def record_ingestion_quality(
+    *,
+    isolated_blocks: int,
+    parse_issues: int,
+    visual_calls: int,
+    degraded: bool,
+) -> None:
+    metrics_registry.increment(
+        "equipment_ops_ingestion_isolated_blocks_total", isolated_blocks
+    )
+    metrics_registry.increment("equipment_ops_ingestion_parse_issues_total", parse_issues)
+    metrics_registry.increment("equipment_ops_ingestion_vision_calls_total", visual_calls)
+    metrics_registry.increment(
+        "equipment_ops_ingestion_quality_results_total",
+        labels={"result": "degraded" if degraded else "accepted"},
+    )

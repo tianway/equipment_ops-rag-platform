@@ -29,8 +29,21 @@ class FAQSource(BaseModel):
 
     unit_id: str
     page_numbers: tuple[int, ...] = ()
+    bounding_boxes: tuple[tuple[float, float, float, float], ...] = ()
+    block_ids: tuple[str, ...] = ()
+    section_path: tuple[str, ...] = ()
+    table_id: str | None = None
+    row_id: str | None = None
+    parser_backend: str | None = None
+    parser_version: str | None = None
     manual_id: str
     manual_version: str
+    document_id: str | None = None
+    logical_unit_id: str | None = None
+
+    @property
+    def manual_version_id(self) -> str:
+        return self.manual_version
 
 
 class FAQRecord(BaseModel):

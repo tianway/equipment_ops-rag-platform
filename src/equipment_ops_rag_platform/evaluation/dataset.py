@@ -12,6 +12,8 @@ class EvaluationBucket(StrEnum):
     multi_turn_coreference = "multi_turn_coreference"
     multi_turn_topic_shift_negative = "multi_turn_topic_shift_negative"
     negative = "negative"
+    scope_isolation = "scope_isolation"
+    version_lifecycle = "version_lifecycle"
 
 
 class EvaluationDependency(BaseModel, frozen=True):

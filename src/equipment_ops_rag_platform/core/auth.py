@@ -7,9 +7,10 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from equipment_ops_rag_platform.core.config import Settings, get_settings
+from equipment_ops_rag_platform.domain import TenantId
 
 
 class AuthenticatedPrincipal(BaseModel):
@@ -36,8 +37,12 @@ def require_principal(
     tenant_id = payload.get("tenant_id")
     if not isinstance(subject, str) or not subject:
         raise _unauthorized()
-    if not isinstance(tenant_id, str) or not tenant_id:
+    if not isinstance(tenant_id, str):
         raise _unauthorized()
+    try:
+        tenant_id = str(TenantId(tenant_id))
+    except ValidationError as exc:
+        raise _unauthorized() from exc
     scopes = payload.get("scopes", ())
     if not isinstance(scopes, list | tuple) or not all(isinstance(scope, str) for scope in scopes):
         raise _unauthorized()

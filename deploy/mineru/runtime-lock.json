@@ -1,0 +1,27 @@
+{
+  "mineru": {
+    "version": "3.4.4",
+    "release_tag": "mineru-3.4.4-released",
+    "source_commit": "0dfc9460cd9ab693b9af60ae3fbffd7bc111b062",
+    "wheel": "mineru-3.4.4-py3-none-any.whl",
+    "wheel_sha256": "d4d678539782a7683d998e2914a52d96b5720676ce65658b29666b1f4d9dfd13"
+  },
+  "pipeline_models": {
+    "repository": "opendatalab/PDF-Extract-Kit-1.0",
+    "revision": "ed6b654c018d742e65a17671e379c5e6ecc87ec9",
+    "source": "local"
+  },
+  "parser": {
+    "backend": "pipeline",
+    "method": "auto",
+    "content_list_contract": "legacy-content-list-v1",
+    "table_merge_enabled": false
+  },
+  "license_review": {
+    "license": "MinerU Open Source License based on Apache-2.0",
+    "snapshot": "LICENSE.md",
+    "online_service_attribution_required": true,
+    "separate_commercial_license_mau_threshold": 100000000,
+    "separate_commercial_license_monthly_revenue_usd_threshold": 20000000
+  }
+}

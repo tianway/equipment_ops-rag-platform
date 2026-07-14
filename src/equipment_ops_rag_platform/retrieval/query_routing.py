@@ -3,6 +3,21 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
+_FAULT_CODE_CANDIDATE_PATTERN = re.compile(
+    r"(?<![A-Za-z0-9])(?:[A-Za-z]{1,4}(?:[-_.]?[A-Za-z0-9]{1,5})+|\d{1,5})(?![A-Za-z0-9])"
+)
+
+
+def extract_fault_code_candidates(query: str) -> tuple[str, ...]:
+    candidates: list[str] = []
+    for match in _FAULT_CODE_CANDIDATE_PATTERN.finditer(query):
+        candidate = match.group(0).upper().replace("_", "-")
+        if not any(character.isdigit() for character in candidate):
+            continue
+        if candidate not in candidates:
+            candidates.append(candidate)
+    return tuple(candidates)
+
 
 class QueryRoute(StrEnum):
     direct_fault_code = "direct_fault_code"
@@ -24,9 +39,7 @@ class QueryRouteDecision(BaseModel):
 
 
 class DirectAnswerQueryRouter:
-    _code_pattern = re.compile(
-        r"(?<![A-Za-z0-9])(?:[A-Za-z]{1,4}(?:[-_.]?[A-Za-z0-9]{1,5})+|\d{1,5})(?![A-Za-z0-9])"
-    )
+    _code_pattern = _FAULT_CODE_CANDIDATE_PATTERN
     _punctuation_pattern = re.compile(r"[\s,，。.?？!！:：;；'\"“”‘’（）()【】\[\]{}<>《》/\\|-]+")
     _fault_marker_pattern = re.compile(r"故障码|故障代码|报警码|报警代码|故障|报警|代码")
     _constraint_marker_pattern = re.compile(r"手册|第几页|第.*页|页码|参数|版本|型号")
@@ -61,7 +74,7 @@ class DirectAnswerQueryRouter:
 
     def route(self, query: str) -> QueryRouteDecision:
         normalized_query = query.strip()
-        codes = self._extract_codes(normalized_query)
+        codes = extract_fault_code_candidates(normalized_query)
         if not codes:
             return QueryRouteDecision(
                 route=QueryRoute.hybrid_retrieval,
@@ -96,11 +109,6 @@ class DirectAnswerQueryRouter:
             route=QueryRoute.direct_fault_code,
             fault_code=code,
             reasons=(QueryRouteReason.exact_fault_code,),
-        )
-
-    def _extract_codes(self, query: str) -> tuple[str, ...]:
-        return tuple(
-            match.group(0).upper().replace("_", "-") for match in self._code_pattern.finditer(query)
         )
 
     def _has_extra_constraints(self, query: str, code: str) -> bool:

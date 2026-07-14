@@ -13,11 +13,15 @@ services:
       EQUIPMENT_OPS_REDIS_HOST: redis
       EQUIPMENT_OPS_REDIS_PORT: 6379
       EQUIPMENT_OPS_MILVUS_URI: http://milvus-standalone:19530
+      EQUIPMENT_OPS_MILVUS_READ_COLLECTION: ${EQUIPMENT_OPS_MILVUS_READ_COLLECTION:-manual_units_v2}
+      EQUIPMENT_OPS_MILVUS_WRITE_COLLECTION: ${EQUIPMENT_OPS_MILVUS_WRITE_COLLECTION:-manual_units_v2}
       EQUIPMENT_OPS_TEI_EMBEDDER_URL: http://tei-embedder
       EQUIPMENT_OPS_TEI_RERANKER_URL: http://tei-reranker
       EQUIPMENT_OPS_EMBEDDING_MODEL_ID: bge-m3-onnx-int8
     ports:
       - "8000:8000"
+    volumes:
+      - document_blobs:/app/.data/equipment-ops-rag-platform/documents
     depends_on:
       postgres:
         condition: service_healthy
@@ -34,6 +38,7 @@ services:
   worker:
     build: .
     command: arq equipment_ops_rag_platform.worker.WorkerSettings
+    restart: on-failure
     env_file:
       - path: .env
         required: false
@@ -43,11 +48,22 @@ services:
       EQUIPMENT_OPS_REDIS_HOST: redis
       EQUIPMENT_OPS_REDIS_PORT: 6379
       EQUIPMENT_OPS_MILVUS_URI: http://milvus-standalone:19530
+      EQUIPMENT_OPS_MILVUS_READ_COLLECTION: ${EQUIPMENT_OPS_MILVUS_READ_COLLECTION:-manual_units_v2}
+      EQUIPMENT_OPS_MILVUS_WRITE_COLLECTION: ${EQUIPMENT_OPS_MILVUS_WRITE_COLLECTION:-manual_units_v2}
       EQUIPMENT_OPS_TEI_EMBEDDER_URL: http://tei-embedder
       EQUIPMENT_OPS_TEI_RERANKER_URL: http://tei-reranker
       EQUIPMENT_OPS_EMBEDDING_MODEL_ID: bge-m3-onnx-int8
+      EQUIPMENT_OPS_MINERU_BASE_URL: http://mineru-api:8000
+      EQUIPMENT_OPS_INGESTION_PARSER_BACKEND: ${EQUIPMENT_OPS_INGESTION_PARSER_BACKEND:-legacy}
+      EQUIPMENT_OPS_INGESTION_QUEUE_NAME: equipment_ops:ingestion
+      EQUIPMENT_OPS_INGESTION_WORKER_MAX_JOBS: ${EQUIPMENT_OPS_INGESTION_WORKER_MAX_JOBS:-1}
+      EQUIPMENT_OPS_INGESTION_JOB_TIMEOUT_SECONDS: ${EQUIPMENT_OPS_INGESTION_JOB_TIMEOUT_SECONDS:-3600}
+      EQUIPMENT_OPS_VISION_FALLBACK_ENABLED: ${EQUIPMENT_OPS_VISION_FALLBACK_ENABLED:-true}
+      EQUIPMENT_OPS_VISION_MAX_PAGES_PER_JOB: ${EQUIPMENT_OPS_VISION_MAX_PAGES_PER_JOB:-5}
+      EQUIPMENT_OPS_VISION_MAX_CALLS_PER_JOB: ${EQUIPMENT_OPS_VISION_MAX_CALLS_PER_JOB:-5}
     volumes:
       - parse_cache:/app/.cache/equipment-ops-rag-platform/parse-cache
+      - document_blobs:/app/.data/equipment-ops-rag-platform/documents
     depends_on:
       postgres:
         condition: service_healthy
@@ -55,6 +71,42 @@ services:
         condition: service_healthy
       milvus-standalone:
         condition: service_healthy
+      mineru-api:
+        condition: service_healthy
+
+  mineru-api:
+    image: equipment-ops-mineru:3.4.4
+    build:
+      context: .
+      dockerfile: deploy/mineru/Dockerfile
+      args:
+        MINERU_VERSION: "3.4.4"
+        MINERU_WHEEL_SHA256: d4d678539782a7683d998e2914a52d96b5720676ce65658b29666b1f4d9dfd13
+    environment:
+      MINERU_MODEL_SOURCE: local
+      MINERU_TOOLS_CONFIG_JSON: /etc/mineru/mineru.json
+      MINERU_TABLE_MERGE_ENABLE: "0"
+      MINERU_API_MAX_CONCURRENT_REQUESTS: "1"
+      MINERU_API_OUTPUT_ROOT: /var/lib/mineru/output
+      MINERU_API_ENABLE_FASTAPI_DOCS: "0"
+    command: ["--host", "0.0.0.0", "--port", "8000", "--backend", "pipeline"]
+    expose:
+      - "8000"
+    volumes:
+      - ./deploy/mineru/mineru.json:/etc/mineru/mineru.json:ro
+      - ./models/mineru-pipeline:/models/pipeline:ro
+      - mineru_output:/var/lib/mineru/output
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      start_period: 180s
+      timeout: 20s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "4.0"
+          memory: 8G
 
   ui:
     build: .
@@ -228,5 +280,7 @@ volumes:
   milvus_minio:
   milvus_data:
   parse_cache:
+  document_blobs:
+  mineru_output:
   prometheus_data:
   grafana_data:

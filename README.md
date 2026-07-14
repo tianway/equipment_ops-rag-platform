@@ -41,6 +41,20 @@ EQUIPMENT_OPS_AUTH_JWT_SECRET=change-this-secret
 
 TEI embedding/reranker 默认从本地 `./models/` 离线挂载权重，`models/` 已被 `.gitignore` 忽略，不入库。
 
+MinerU 固定为 `3.4.4` 的 CPU `pipeline + auto` 服务，模型同样只从本地目录挂载：
+
+```bash
+hf download opendatalab/PDF-Extract-Kit-1.0 --revision ed6b654c018d742e65a17671e379c5e6ecc87ec9 --local-dir ./models/mineru-pipeline
+```
+
+未完成真实 A/B 验收前，`EQUIPMENT_OPS_INGESTION_PARSER_BACKEND` 默认是 `legacy`。设为 `shadow` 时旧链继续发布、MinerU 只记录对比计数；门槛通过后才设为 `mineru`。回滚时改回 `legacy` 并重启 worker，已发布的当前版本不变。Qwen-VL 只处理异常页或表格裁剪，可用 `EQUIPMENT_OPS_VISION_FALLBACK_ENABLED=false` 完全关闭联网兜底；关键表异常会失败关闭，不会低置信入库。
+
+本地解析抽样使用哈希固定的公开中文手册，不提交原 PDF：
+
+```bash
+uv run python scripts/prepare_public_manual_samples.py
+```
+
 embedder 权重：
 
 ```bash

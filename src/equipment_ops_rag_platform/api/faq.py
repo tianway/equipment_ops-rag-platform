@@ -72,7 +72,14 @@ async def get_faq_management_service(
         )
     return FAQManagementService(
         PostgresFAQAdminRepository(connection),
-        MilvusFAQSourceValidator(MilvusManualUnitStore(uri=settings.milvus_uri)),
+        MilvusFAQSourceValidator(
+            MilvusManualUnitStore(
+                uri=settings.milvus_uri,
+                read_collection_name=settings.milvus_read_collection,
+                write_collection_name=settings.milvus_write_collection,
+                allow_legacy_writes=settings.milvus_allow_legacy_writes,
+            )
+        ),
     )
 
 

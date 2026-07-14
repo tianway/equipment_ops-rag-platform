@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from equipment_ops_rag_platform.domain import ManualRetrievalScope
 from equipment_ops_rag_platform.evaluation.ci_guard import (
     assert_no_metric_regressions,
     load_metric_baselines,
@@ -20,6 +21,7 @@ from equipment_ops_rag_platform.model_serving.types import (
     RerankResult,
 )
 from equipment_ops_rag_platform.query import GroundedQueryService
+from equipment_ops_rag_platform.retrieval import ScopeResolution, ScopeResolutionReason
 from equipment_ops_rag_platform.storage.milvus.store import (
     FaultCodeLookupResult,
     MilvusRetrievedUnit,
@@ -34,7 +36,7 @@ BASELINE_PATH = Path(__file__).parent / "fixtures" / "evaluation" / "public_manu
 async def test_public_manual_fault_code_e2e_smoke() -> None:
     units = _load_public_manual_units()
     store = InMemoryManualStore(units)
-    service = GroundedQueryService(store=store)
+    service = GroundedQueryService(store=store, scope_resolver=FakeScopeResolver(store))
 
     dataset = build_evaluation_dataset(fault_code_units=units)
     query_results = [
@@ -42,6 +44,9 @@ async def test_public_manual_fault_code_e2e_smoke() -> None:
             tenant_id="tenant-smoke",
             user_id="smoke-user",
             query=case.question,
+            manual_id=next(
+                unit.manual_id for unit in units if unit.unit_id in case.gold_unit_ids
+            ),
         )
         for case in dataset.cases
     ]
@@ -98,12 +103,14 @@ async def test_public_manual_e2e_smoke_falls_back_when_fault_code_lookup_misses(
         embedder=FakeEmbedder(),
         reranker=FakeReranker(),
         llm=FakeLLM(fallback_unit.unit_id, "手册建议先检查负载、电机和电缆。"),
+        scope_resolver=FakeScopeResolver(store),
     )
 
     result = await service.answer_query(
         tenant_id="tenant-smoke",
         user_id="smoke-user",
         query="E999 故障怎么处理？",
+        manual_id=fallback_unit.manual_id,
     )
 
     assert result.refused is False
@@ -121,29 +128,43 @@ class InMemoryManualStore:
     def lookup_fault_code(
         self,
         *,
-        tenant_id: str,
+        scope: ManualRetrievalScope,
         code: str,
     ) -> FaultCodeLookupResult:
         self.lookup_codes.append(code)
         unit = self.units_by_code.get(code)
-        exact_units = (unit,) if unit and unit.tenant_id == tenant_id else ()
+        exact_units = (
+            (unit,)
+            if unit
+            and unit.tenant_id == str(scope.tenant_id)
+            and unit.manual_id == str(scope.manual_id)
+            and unit.manual_version == str(scope.manual_version_id)
+            else ()
+        )
         return FaultCodeLookupResult(code=code, exact_units=exact_units)
 
     def search_bm25(
         self,
         *,
-        tenant_id: str,
+        scope: ManualRetrievalScope,
         query_text: str,
         limit: int,
     ) -> tuple[MilvusSearchHit, ...]:
         self.bm25_queries.append(query_text)
-        fallback = self.units_by_code.get("F1")
+        fallback = next(
+            (
+                unit
+                for unit in self.units_by_code.values()
+                if unit.manual_id == str(scope.manual_id)
+            ),
+            None,
+        )
         return (MilvusSearchHit(unit=fallback, score=0.8),) if fallback else ()
 
     def search_dense(
         self,
         *,
-        tenant_id: str,
+        scope: ManualRetrievalScope,
         dense_vector: list[float],
         limit: int,
     ) -> tuple[MilvusSearchHit, ...]:
@@ -152,15 +173,43 @@ class InMemoryManualStore:
     def get_units_by_ids(
         self,
         *,
-        tenant_id: str,
+        scope: ManualRetrievalScope,
         unit_ids: tuple[str, ...],
     ) -> tuple[MilvusRetrievedUnit, ...]:
-        return ()
+        units_by_id = {unit.unit_id: unit for unit in self.units_by_code.values()}
+        return tuple(units_by_id[unit_id] for unit_id in unit_ids if unit_id in units_by_id)
 
 
 def _load_public_manual_units() -> tuple[MilvusRetrievedUnit, ...]:
     raw_units = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
-    return tuple(MilvusRetrievedUnit.model_validate(unit) for unit in raw_units)
+    return tuple(
+        MilvusRetrievedUnit.model_validate(unit).model_copy(
+            update={
+                "manual_id": f"00000000-0000-0000-0000-{index:012d}",
+                "manual_version": f"10000000-0000-0000-0000-{index:012d}",
+                "manual_version_id": f"10000000-0000-0000-0000-{index:012d}",
+            }
+        )
+        for index, unit in enumerate(raw_units, start=1)
+    )
+
+
+class FakeScopeResolver:
+    def __init__(self, store: InMemoryManualStore) -> None:
+        self._store = store
+
+    async def resolve(self, *, tenant_id: str, manual_id: str | None) -> ScopeResolution:
+        unit = next(
+            unit for unit in self._store.units_by_code.values() if unit.manual_id == manual_id
+        )
+        return ScopeResolution(
+            scope=ManualRetrievalScope(
+                tenant_id=tenant_id,
+                manual_id=unit.manual_id,
+                manual_version_id=unit.manual_version,
+            ),
+            reason=ScopeResolutionReason.explicit_manual,
+        )
 
 
 class FakeEmbedder:

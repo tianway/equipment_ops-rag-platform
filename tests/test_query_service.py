@@ -5,6 +5,7 @@ import pytest
 
 from equipment_ops_rag_platform.conversation import QueryRewriteResult
 from equipment_ops_rag_platform.core.config import Settings
+from equipment_ops_rag_platform.domain import ManualRetrievalScope
 from equipment_ops_rag_platform.faq import (
     FAQMatch,
     FAQMatchReason,
@@ -18,15 +19,21 @@ from equipment_ops_rag_platform.model_serving.types import (
     GroundednessJudgement,
     RerankResult,
 )
-from equipment_ops_rag_platform.query import GroundedQueryService
+from equipment_ops_rag_platform.query import GroundedQueryService, QueryScopeStatus
 from equipment_ops_rag_platform.query import service as query_service_module
+from equipment_ops_rag_platform.retrieval import ScopeResolution, ScopeResolutionReason
 from equipment_ops_rag_platform.storage.milvus.store import MilvusRetrievedUnit, MilvusSearchHit
+
+MANUAL_ID = "00000000-0000-0000-0000-000000000101"
+VERSION_ID = "00000000-0000-0000-0000-000000000201"
 
 
 @pytest.mark.anyio
 async def test_grounded_query_service_answers_exact_fault_code_with_citation() -> None:
     unit = _fault_unit()
-    service = GroundedQueryService(store=FakeStore(fault_units=(unit,)))
+    service = GroundedQueryService(
+        store=FakeStore(fault_units=(unit,)), scope_resolver=FakeScopeResolver()
+    )
 
     result = await service.answer_query(
         tenant_id="tenant-1",
@@ -55,7 +62,10 @@ async def test_grounded_query_service_answers_exact_faq_before_fault_routing() -
             "sources": (),
         }
     )
-    store = FakeStore(fault_units=(_fault_unit(),))
+    faq_source_unit = _fault_unit().model_copy(
+        update={"unit_id": "siemens-v20-e01", "code": "E01"}
+    )
+    store = FakeStore(fault_units=(faq_source_unit,))
     recorder = FakeTraceRecorder()
     service = GroundedQueryService(
         store=store,
@@ -67,13 +77,14 @@ async def test_grounded_query_service_answers_exact_faq_before_fault_routing() -
             )
         ),
         trace_recorder=recorder,
+        scope_resolver=FakeScopeResolver(),
     )
 
     result = await service.answer_query(
         tenant_id="tenant-1",
         user_id="user-1",
         query="E01 是什么？",
-        manual_id="siemens-v20",
+        manual_id=MANUAL_ID,
     )
 
     assert result.answer == "E01 表示过流，请先检查负载。"
@@ -94,6 +105,7 @@ async def test_grounded_query_service_falls_back_when_faq_storage_is_unavailable
         store=store,
         faq_matcher=FakeFAQMatcher(FAQMatch(reason=FAQMatchReason.storage_unavailable)),
         trace_recorder=recorder,
+        scope_resolver=FakeScopeResolver(),
     )
 
     result = await service.answer_query(
@@ -138,6 +150,7 @@ async def test_grounded_query_service_answers_bm25_hit_with_citation() -> None:
         embedder=FakeEmbedder(),
         reranker=FakeReranker(),
         llm=llm,
+        scope_resolver=FakeScopeResolver(),
     )
 
     result = await service.answer_query(
@@ -155,7 +168,7 @@ async def test_grounded_query_service_answers_bm25_hit_with_citation() -> None:
 
 @pytest.mark.anyio
 async def test_grounded_query_service_refuses_when_no_evidence_found() -> None:
-    service = GroundedQueryService(store=FakeStore())
+    service = GroundedQueryService(store=FakeStore(), scope_resolver=FakeScopeResolver())
 
     result = await service.answer_query(
         tenant_id="tenant-1",
@@ -176,6 +189,7 @@ async def test_grounded_query_service_falls_back_when_direct_fault_code_misses()
         embedder=FakeEmbedder(),
         reranker=FakeReranker(),
         llm=FakeLLM(unit.unit_id, "按手册说明排除原因后复位。"),
+        scope_resolver=FakeScopeResolver(),
     )
 
     result = await service.answer_query(
@@ -201,6 +215,7 @@ async def test_grounded_query_service_injects_exact_fault_code_into_full_pipelin
         embedder=FakeEmbedder(),
         reranker=FakeReranker(),
         llm=FakeLLM(unit.unit_id, "检查负载、电机和电缆后复位。"),
+        scope_resolver=FakeScopeResolver(),
     )
 
     result = await service.answer_query(
@@ -227,6 +242,7 @@ async def test_grounded_query_service_records_query_trace() -> None:
         reranker=FakeReranker(),
         llm=FakeLLM(unit.unit_id, "按手册说明排除原因后复位。"),
         trace_recorder=recorder,
+        scope_resolver=FakeScopeResolver(),
     )
 
     await service.answer_query(
@@ -257,6 +273,7 @@ async def test_grounded_query_service_routes_rewritten_query() -> None:
     service = GroundedQueryService(
         store=FakeStore(fault_units=(unit,)),
         rewriter=FakeRewriter("F1 故障怎么处理？"),
+        scope_resolver=FakeScopeResolver(),
     )
 
     result = await service.answer_query(
@@ -280,6 +297,7 @@ async def test_grounded_query_service_does_not_pass_history_to_retrieval() -> No
         reranker=FakeReranker(),
         llm=FakeLLM(unit.unit_id, "E01 故障复位步骤见手册。"),
         rewriter=FakeRewriter("E01 故障复位步骤"),
+        scope_resolver=FakeScopeResolver(),
     )
 
     await service.answer_query(
@@ -291,6 +309,52 @@ async def test_grounded_query_service_does_not_pass_history_to_retrieval() -> No
 
     assert store.bm25_queries == ["E01 故障复位步骤"]
     assert store.dense_queries == [[0.1, 0.2, 0.3]]
+
+
+@pytest.mark.anyio
+async def test_query_service_returns_manual_selection_without_starting_retrieval() -> None:
+    store = FakeStore()
+    service = GroundedQueryService(
+        store=store,
+        scope_resolver=FakeScopeFailureResolver(
+            ScopeResolutionReason.manual_selection_required,
+            available_manual_ids=(MANUAL_ID, "00000000-0000-0000-0000-000000000102"),
+        ),
+    )
+
+    result = await service.answer_query(
+        tenant_id="tenant-1",
+        user_id="user-1",
+        query="如何复位？",
+    )
+
+    assert result.scope_status is QueryScopeStatus.manual_selection_required
+    assert result.available_manual_ids == (
+        MANUAL_ID,
+        "00000000-0000-0000-0000-000000000102",
+    )
+    assert store.lookup_codes == []
+    assert store.bm25_queries == []
+
+
+@pytest.mark.anyio
+async def test_query_service_does_not_choose_arbitrary_duplicate_fault_code() -> None:
+    first = _fault_unit()
+    second = first.model_copy(update={"unit_id": "siemens-v20-f1-second"})
+    service = GroundedQueryService(
+        store=FakeStore(fault_units=(first, second)),
+        scope_resolver=FakeScopeResolver(),
+    )
+
+    result = await service.answer_query(
+        tenant_id="tenant-1",
+        user_id="user-1",
+        query="F1 故障怎么处理？",
+    )
+
+    assert result.refused is True
+    assert result.scope_status is QueryScopeStatus.fault_code_ambiguous
+    assert result.citations == ()
 
 
 class FakeStore:
@@ -306,7 +370,7 @@ class FakeStore:
         self.dense_queries: list[list[float]] = []
         self.lookup_codes: list[str] = []
 
-    def lookup_fault_code(self, *, tenant_id: str, code: str) -> object:
+    def lookup_fault_code(self, *, scope: ManualRetrievalScope, code: str) -> object:
         self.lookup_codes.append(code)
         return type(
             "Lookup",
@@ -321,7 +385,7 @@ class FakeStore:
     def search_bm25(
         self,
         *,
-        tenant_id: str,
+        scope: ManualRetrievalScope,
         query_text: str,
         limit: int,
     ) -> tuple[MilvusSearchHit, ...]:
@@ -331,7 +395,7 @@ class FakeStore:
     def search_dense(
         self,
         *,
-        tenant_id: str,
+        scope: ManualRetrievalScope,
         dense_vector: list[float],
         limit: int,
     ) -> tuple[MilvusSearchHit, ...]:
@@ -341,10 +405,45 @@ class FakeStore:
     def get_units_by_ids(
         self,
         *,
-        tenant_id: str,
+        scope: ManualRetrievalScope,
         unit_ids: tuple[str, ...],
     ) -> tuple[MilvusRetrievedUnit, ...]:
-        return ()
+        units = (*self.fault_units, *(hit.unit for hit in self.search_hits))
+        by_id = {unit.unit_id: unit for unit in units}
+        return tuple(by_id[unit_id] for unit_id in unit_ids if unit_id in by_id)
+
+
+class FakeScopeResolver:
+    async def resolve(self, *, tenant_id: str, manual_id: str | None) -> ScopeResolution:
+        return ScopeResolution(
+            scope=ManualRetrievalScope(
+                tenant_id=tenant_id,
+                manual_id=MANUAL_ID,
+                manual_version_id=VERSION_ID,
+            ),
+            reason=(
+                ScopeResolutionReason.explicit_manual
+                if manual_id is not None
+                else ScopeResolutionReason.unique_active_manual
+            ),
+        )
+
+
+class FakeScopeFailureResolver:
+    def __init__(
+        self,
+        reason: ScopeResolutionReason,
+        *,
+        available_manual_ids: tuple[str, ...] = (),
+    ) -> None:
+        self.reason = reason
+        self.available_manual_ids = available_manual_ids
+
+    async def resolve(self, *, tenant_id: str, manual_id: str | None) -> ScopeResolution:
+        return ScopeResolution(
+            reason=self.reason,
+            available_manual_ids=self.available_manual_ids,
+        )
 
 
 class FakeRewriter:
@@ -423,8 +522,8 @@ def _fault_unit() -> MilvusRetrievedUnit:
         unit_id="siemens-v20-f1",
         tenant_id="tenant-1",
         document_id="siemens-v20-cn",
-        manual_id="siemens-v20",
-        manual_version="2026-public-smoke",
+        manual_id=MANUAL_ID,
+        manual_version=VERSION_ID,
         unit_type="fault_code",
         parent_unit_id="siemens-v20-fault-table",
         code="F1",
@@ -448,8 +547,8 @@ def _prose_unit() -> MilvusRetrievedUnit:
         unit_id="siemens-v20-reset",
         tenant_id="tenant-1",
         document_id="siemens-v20-cn",
-        manual_id="siemens-v20",
-        manual_version="2026-public-smoke",
+        manual_id=MANUAL_ID,
+        manual_version=VERSION_ID,
         unit_type="prose",
         code=None,
         text="排除故障原因后，可按说明复位故障或报警。",
@@ -468,14 +567,14 @@ def _faq_record() -> FAQRecord:
         normalized_question=normalize_faq_question("E01故障是什么"),
         answer="E01 表示过流，请先检查负载。",
         status=FAQStatus.published,
-        manual_id="siemens-v20",
-        manual_version="2026-public-smoke",
+        manual_id=MANUAL_ID,
+        manual_version=VERSION_ID,
         sources=(
             FAQSource(
                 unit_id="siemens-v20-e01",
                 page_numbers=(390,),
-                manual_id="siemens-v20",
-                manual_version="2026-public-smoke",
+                manual_id=MANUAL_ID,
+                manual_version=VERSION_ID,
             ),
         ),
         revision=3,

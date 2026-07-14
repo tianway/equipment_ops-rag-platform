@@ -1,0 +1,23 @@
+{
+  "captured_at": "2026-07-13",
+  "target": "single-host development and factory deployment baseline",
+  "host": {
+    "cpu": "AMD Ryzen 7 5800H",
+    "physical_cores": 8,
+    "logical_processors": 16,
+    "memory_bytes": 17024741376,
+    "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "gpu_memory_mib": 6144,
+    "workspace_drive_free_bytes": 30927679488
+  },
+  "mineru_service_budget": {
+    "backend": "pipeline",
+    "cpu_limit": 4,
+    "memory_limit_gib": 8,
+    "gpu_enabled": false,
+    "minimum_free_disk_gib": 20,
+    "max_concurrent_jobs": 1,
+    "single_job_timeout_seconds": 3600
+  },
+  "acceptance_note": "Resource limits are performance and capacity baselines only; they do not relax parsing quality gates."
+}

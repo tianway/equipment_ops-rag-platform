@@ -14,6 +14,7 @@ dependencies = [
     "fastapi[standard]>=0.115.0",
     "gradio>=6.19.0",
     "httpx>=0.28.1",
+    "langchain-text-splitters>=1.1.2,<2",
     "langfuse>=4.11.0",
     "pdfplumber>=0.11.10",
     "pydantic-settings>=2.8.0",

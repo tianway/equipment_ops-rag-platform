@@ -41,6 +41,26 @@ def test_recall_threshold_gate_allows_sufficient_relevance() -> None:
     assert decision.answerable is True
 
 
+def test_recall_threshold_gate_includes_boundary_and_rejects_model_mismatch() -> None:
+    gate = RecallThresholdGate(
+        min_relevance_score=0.5,
+        threshold_reranker_model_id="reranker-v1",
+    )
+
+    boundary = gate.evaluate(
+        (_context("boundary", score=0.5),),
+        active_reranker_model_id="reranker-v1",
+    )
+    mismatch = gate.evaluate(
+        (_context("high", score=0.9),),
+        active_reranker_model_id="reranker-v2",
+    )
+
+    assert boundary.answerable is True
+    assert mismatch.answerable is False
+    assert mismatch.reason is AnswerabilityReason.reranker_version_mismatch
+
+
 def _context(unit_id: str, *, score: float) -> ExpandedContextHit:
     unit = MilvusRetrievedUnit(
         unit_id=unit_id,

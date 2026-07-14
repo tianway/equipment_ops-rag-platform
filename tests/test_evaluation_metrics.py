@@ -1,9 +1,12 @@
+import pytest
+
 from equipment_ops_rag_platform.evaluation import (
     DomainEvaluationResult,
     EvaluationBucket,
     GenerationEvaluationResult,
     LeakageBand,
     RetrievalEvaluationResult,
+    assert_scope_isolation,
     build_metrics_report,
     leakage_band_for_bm25_rank,
 )
@@ -97,7 +100,6 @@ def test_build_metrics_report_groups_by_bucket() -> None:
             ),
         )
     )
-
     assert report.by_bucket[EvaluationBucket.code_key_auto].retrieval_recall == 1.0
     assert report.by_bucket[EvaluationBucket.manual_gold].retrieval_recall == 0.0
 
@@ -164,10 +166,34 @@ def test_build_metrics_report_computes_multi_turn_metrics() -> None:
             ),
         )
     )
-
     assert report.overall.coreference_rewrite_accuracy == 1.0
     assert report.overall.topic_shift_preservation_accuracy == 0.0
     assert (
         report.by_bucket[EvaluationBucket.multi_turn_coreference].coreference_rewrite_accuracy
         == 1.0
     )
+
+
+def test_scope_isolation_metrics_fail_on_any_leakage() -> None:
+    report = build_metrics_report(
+        retrieval_results=(
+            RetrievalEvaluationResult(
+                case_id="scope-1",
+                bucket=EvaluationBucket.scope_isolation,
+                retrieved_unit_ids=(),
+                out_of_scope_candidate_count=1,
+                unexpected_retrieval_count=1,
+            ),
+        ),
+        domain_results=(
+            DomainEvaluationResult(
+                case_id="scope-1",
+                bucket=EvaluationBucket.scope_isolation,
+                out_of_scope_citation_count=1,
+            ),
+        ),
+    )
+
+    assert report.overall.scope_isolation_passed is False
+    with pytest.raises(AssertionError, match="scope isolation failed"):
+        assert_scope_isolation(report.overall)

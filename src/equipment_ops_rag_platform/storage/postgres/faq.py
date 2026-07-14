@@ -62,6 +62,12 @@ LEFT JOIN faq_entries AS canonical
 WHERE matched.tenant_id = $1
   AND matched.normalized_question = $2
   AND matched.status = 'published'
+  AND (
+      matched.manual_id = $3
+      OR (matched.manual_id IS NULL AND $3::text IS NOT NULL)
+      OR ($3::text IS NULL AND matched.manual_id IS NULL)
+  )
+ORDER BY (matched.manual_id IS NOT NULL) DESC
 LIMIT 1
 """
 
@@ -75,12 +81,14 @@ class PostgresFAQRepository:
         *,
         tenant_id: str,
         normalized_question: str,
+        manual_id: str | None,
     ) -> FAQRecordPair | None:
         try:
             row = await self._connection.fetchrow(
                 _MATCH_QUERY,
                 tenant_id,
                 normalized_question,
+                manual_id,
             )
         except (OSError, asyncpg.PostgresError) as exc:
             raise FAQRepositoryError("FAQ query failed") from exc

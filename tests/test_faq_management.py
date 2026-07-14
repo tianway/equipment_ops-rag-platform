@@ -234,18 +234,19 @@ async def test_management_service_disables_canonical_and_updates_audit() -> None
 
 @pytest.mark.anyio
 async def test_milvus_source_validator_requires_current_matching_units() -> None:
-    source = _source()
-    store = FakeMilvusStore((_milvus_unit(),))
+    source = _uuid_source()
+    store = FakeMilvusStore((_uuid_milvus_unit(),))
 
     await MilvusFAQSourceValidator(store).validate(  # type: ignore[arg-type]
         tenant_id="tenant-1",
-        manual_id="manual-1",
-        manual_version="v1",
+        manual_id="00000000-0000-0000-0000-000000000101",
+        manual_version="00000000-0000-0000-0000-000000000201",
         sources=(source,),
     )
 
-    assert store.calls[0]["tenant_id"] == "tenant-1"
-    assert store.calls[0]["current_manual_version"] == "v1"
+    scope = store.calls[0]["scope"]
+    assert str(scope.tenant_id) == "tenant-1"
+    assert str(scope.manual_version_id) == "00000000-0000-0000-0000-000000000201"
 
 
 @pytest.mark.anyio
@@ -253,9 +254,9 @@ async def test_milvus_source_validator_rejects_missing_or_superseded_units() -> 
     with pytest.raises(FAQValidationError, match="missing or superseded"):
         await MilvusFAQSourceValidator(FakeMilvusStore(())).validate(  # type: ignore[arg-type]
             tenant_id="tenant-1",
-            manual_id="manual-1",
-            manual_version="v1",
-            sources=(_source(),),
+            manual_id="00000000-0000-0000-0000-000000000101",
+            manual_version="00000000-0000-0000-0000-000000000201",
+            sources=(_uuid_source(),),
         )
 
 
@@ -403,6 +404,28 @@ def _milvus_unit() -> MilvusRetrievedUnit:
         text="先排除故障原因，再执行复位。",
         embedding_model_id="bge-m3-onnx-int8",
         parser_version="v1",
+    )
+
+
+def _uuid_source() -> FAQSource:
+    return FAQSource(
+        unit_id="manual-1:reset",
+        page_numbers=(83, 84),
+        manual_id="00000000-0000-0000-0000-000000000101",
+        manual_version="00000000-0000-0000-0000-000000000201",
+        document_id="document-1",
+        logical_unit_id="manual-1:reset",
+    )
+
+
+def _uuid_milvus_unit() -> MilvusRetrievedUnit:
+    return _milvus_unit().model_copy(
+        update={
+            "manual_id": "00000000-0000-0000-0000-000000000101",
+            "manual_version": "00000000-0000-0000-0000-000000000201",
+            "manual_version_id": "00000000-0000-0000-0000-000000000201",
+            "logical_unit_id": "manual-1:reset",
+        }
     )
 
 

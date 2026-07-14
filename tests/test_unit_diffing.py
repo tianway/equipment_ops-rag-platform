@@ -30,8 +30,8 @@ def test_stable_unit_id_ignores_page_movement() -> None:
 
 
 def test_diff_units_reuses_unchanged_content_when_embedding_matches() -> None:
-    previous = _prose_unit("old-id", "same content", page=1)
-    current = _prose_unit("new-id", "same content", page=8)
+    previous = _prose_unit("old-id", "same content", page=1, version="v1")
+    current = _prose_unit("new-id", "same content", page=8, version="v2")
 
     plan = diff_units(
         previous_units=(previous,),
@@ -40,13 +40,18 @@ def test_diff_units_reuses_unchanged_content_when_embedding_matches() -> None:
     )
 
     assert plan.add == ()
-    assert plan.reuse[0].previous_unit_id == "old-id"
-    assert plan.reuse[0].unit.source.page_numbers == (8,)
+    assert plan.reuse_vector[0].previous_unit_pk == previous.unit_pk
+    assert plan.reuse_vector[0].unit.source.page_numbers == (8,)
+    assert plan.reuse_vector[0].unit.unit_pk != previous.unit_pk
 
 
 def test_diff_units_reembeds_reused_content_when_embedding_changed() -> None:
-    previous = _prose_unit("old-id", "same content", page=1, embedding="BAAI/bge-m3")
-    current = _prose_unit("new-id", "same content", page=1, embedding="BAAI/bge-m3-v2")
+    previous = _prose_unit(
+        "old-id", "same content", page=1, embedding="BAAI/bge-m3", version="v1"
+    )
+    current = _prose_unit(
+        "new-id", "same content", page=1, embedding="BAAI/bge-m3-v2", version="v2"
+    )
 
     plan = diff_units(
         previous_units=(previous,),
@@ -54,16 +59,16 @@ def test_diff_units_reembeds_reused_content_when_embedding_changed() -> None:
         current_embedding_model_id="BAAI/bge-m3-v2",
     )
 
-    assert plan.reuse == ()
+    assert plan.reuse_vector == ()
     assert plan.reembed[0].action is DiffAction.reembed
-    assert plan.reembed[0].previous_unit_id == "old-id"
+    assert plan.reembed[0].previous_unit_pk == previous.unit_pk
 
 
-def test_diff_units_tracks_fault_codes_by_code_and_supersedes_removed_units() -> None:
-    previous_e05 = _fault_unit("old-e05", code="E05", resolution="Reduce load")
-    previous_e06 = _fault_unit("old-e06", code="E06", resolution="Clean fan")
-    current_e05 = _fault_unit("new-e05", code="E05", resolution="Reset drive")
-    current_e07 = _fault_unit("new-e07", code="E07", resolution="Replace fuse")
+def test_diff_units_reembeds_changed_fault_fields_and_tracks_removed_units() -> None:
+    previous_e05 = _fault_unit("old-e05", code="E05", resolution="Reduce load", version="v1")
+    previous_e06 = _fault_unit("old-e06", code="E06", resolution="Clean fan", version="v1")
+    current_e05 = _fault_unit("new-e05", code="E05", resolution="Reset drive", version="v2")
+    current_e07 = _fault_unit("new-e07", code="E07", resolution="Replace fuse", version="v2")
 
     plan = diff_units(
         previous_units=(previous_e05, previous_e06),
@@ -71,10 +76,10 @@ def test_diff_units_tracks_fault_codes_by_code_and_supersedes_removed_units() ->
         current_embedding_model_id="BAAI/bge-m3",
     )
 
-    assert plan.reuse[0].identity == UnitIdentity(track="fault_code", key="E05")
+    assert plan.reembed[0].identity == UnitIdentity(track="fault_code", key="E05")
     assert plan.add[0].unit.unit_id == "new-e07"
-    assert plan.supersede[0].unit.unit_id == "old-e06"
-    assert plan.supersede[0].unit.superseded is True
+    assert plan.remove[0].unit.unit_id == "old-e06"
+    assert plan.remove[0].unit.superseded is True
 
 
 def _prose_unit(
@@ -83,11 +88,14 @@ def _prose_unit(
     *,
     page: int,
     embedding: str = "BAAI/bge-m3",
+    version: str = "v1",
 ) -> RetrievalUnit:
     return RetrievalUnit(
         unit_id=unit_id,
         tenant_id="tenant-1",
         manual_id="manual-1",
+        manual_version_id=version,
+        logical_unit_id="logical-prose-1",
         unit_type=UnitType.prose,
         text=text,
         source=SourceMetadata(
@@ -96,18 +104,19 @@ def _prose_unit(
             page_numbers=(page,),
         ),
         versions=VersionTriple(
-            source_manual_version="2026.1",
+            source_manual_version=version,
             parser_version="parser-v1",
             embedding_model_id=embedding,
         ),
     )
 
 
-def _fault_unit(unit_id: str, *, code: str, resolution: str) -> RetrievalUnit:
+def _fault_unit(unit_id: str, *, code: str, resolution: str, version: str) -> RetrievalUnit:
     return RetrievalUnit(
         unit_id=unit_id,
         tenant_id="tenant-1",
         manual_id="manual-1",
+        manual_version_id=version,
         unit_type=UnitType.fault_code,
         text=f"{code} {resolution}",
         source=SourceMetadata(
@@ -118,7 +127,7 @@ def _fault_unit(unit_id: str, *, code: str, resolution: str) -> RetrievalUnit:
             row_id=code,
         ),
         versions=VersionTriple(
-            source_manual_version="2026.1",
+            source_manual_version=version,
             parser_version="parser-v1",
             embedding_model_id="BAAI/bge-m3",
         ),

@@ -2,6 +2,7 @@ from equipment_ops_rag_platform.retrieval import (
     FaultCodeQueryRouter,
     QueryRoute,
     QueryRouteReason,
+    extract_fault_code_candidates,
 )
 
 
@@ -62,3 +63,8 @@ def test_query_router_sends_general_questions_to_hybrid_retrieval() -> None:
 
     assert decision.route is QueryRoute.hybrid_retrieval
     assert decision.reasons == (QueryRouteReason.no_fault_code,)
+
+
+def test_fault_code_candidate_extractor_rejects_words_and_keeps_code_shapes() -> None:
+    assert extract_fault_code_candidates("reset PLC") == ()
+    assert extract_fault_code_candidates("V20 E01 21 E01") == ("V20", "E01", "21")

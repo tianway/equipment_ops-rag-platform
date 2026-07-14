@@ -11,7 +11,12 @@ from equipment_ops_rag_platform.conversation import (
     PostgresConversationStore,
 )
 from equipment_ops_rag_platform.core.auth import AuthenticatedPrincipal, require_principal
-from equipment_ops_rag_platform.query import QueryCitation, QueryService, get_query_service
+from equipment_ops_rag_platform.query import (
+    QueryCitation,
+    QueryScopeStatus,
+    QueryService,
+    get_query_service,
+)
 
 router = APIRouter(prefix="/query", tags=["query"])
 
@@ -27,13 +32,21 @@ class QueryResponse(BaseModel):
     answer: str
     refused: bool
     citations: tuple[QueryCitation, ...]
+    scope_status: QueryScopeStatus | None = None
+    available_manual_ids: tuple[str, ...] | None = None
+    ambiguous_fault_code: str | None = None
 
 
 def get_conversation_store() -> PostgresConversationStore | None:
     return None
 
 
-@router.post("", response_model=QueryResponse)
+@router.post(
+    "",
+    response_model=QueryResponse,
+    response_model_exclude_none=True,
+    response_model_exclude_defaults=True,
+)
 async def answer_query(
     request: QueryRequest,
     principal: Annotated[AuthenticatedPrincipal, Depends(require_principal)],
@@ -81,4 +94,7 @@ async def answer_query(
         answer=result.answer,
         refused=result.refused,
         citations=result.citations,
+        scope_status=result.scope_status,
+        available_manual_ids=result.available_manual_ids or None,
+        ambiguous_fault_code=result.ambiguous_fault_code,
     )

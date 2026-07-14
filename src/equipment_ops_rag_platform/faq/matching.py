@@ -39,6 +39,7 @@ class FAQMatcher:
             pair = await self._repository.find_by_normalized_question(
                 tenant_id=tenant_id,
                 normalized_question=normalized_question,
+                manual_id=manual_id,
             )
         except FAQRepositoryError:
             return FAQMatch(reason=FAQMatchReason.storage_unavailable)

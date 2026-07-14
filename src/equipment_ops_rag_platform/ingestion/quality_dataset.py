@@ -2,7 +2,7 @@ import json
 from enum import StrEnum
 from pathlib import Path
 
-from pydantic import BaseModel, HttpUrl
+from pydantic import BaseModel, HttpUrl, model_validator
 
 
 class ParseQualityPageClass(StrEnum):
@@ -42,7 +42,29 @@ class ParseQualityAnnotation(BaseModel):
     fault_table_present: bool
     parameter_table_present: bool
     expected_tables: tuple[ExpectedTableAnnotation, ...] = ()
+    expected_source_page: int | None = None
+    expected_block_types: tuple[str, ...] = ()
+    requires_bounding_box: bool = True
+    expected_page_disposition: str = "accepted"
     rationale: str
+
+    @model_validator(mode="after")
+    def materialize_source_and_block_gold(self) -> "ParseQualityAnnotation":
+        if self.expected_source_page is None:
+            self.expected_source_page = self.source.pdf_page
+        if not self.expected_block_types:
+            self.expected_block_types = (
+                ("table",)
+                if self.expected_tables
+                or self.page_class
+                in {
+                    ParseQualityPageClass.parameter_table,
+                    ParseQualityPageClass.fault_code_table,
+                    ParseQualityPageClass.complex_table,
+                }
+                else ("prose",)
+            )
+        return self
 
 
 def load_parse_quality_annotations(path: Path) -> tuple[ParseQualityAnnotation, ...]:

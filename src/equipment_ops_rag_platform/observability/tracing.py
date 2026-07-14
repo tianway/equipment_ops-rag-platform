@@ -61,6 +61,18 @@ class QueryTrace(BaseModel):
     metadata: dict[str, object] = Field(default_factory=dict)
 
 
+class IngestionTrace(BaseModel):
+    trace_id: str
+    tenant_id: str
+    ingestion_job_id: str
+    manual_id: str
+    manual_version_id: str
+    parser_version: str
+    outcome: str
+    error_code: str | None = None
+    metadata: dict[str, object] = Field(default_factory=dict)
+
+
 class LangfuseClient(Protocol):
     def trace(self, **kwargs: object) -> object:
         """Create a Langfuse trace-like object."""
@@ -93,6 +105,22 @@ class LangfuseTraceRecorder:
         self._record_event(langfuse_trace, "refusal", trace.refusal)
         for cost in trace.model_costs:
             self._record_model_cost(langfuse_trace, cost)
+
+    def record_ingestion_trace(self, trace: IngestionTrace) -> None:
+        metadata = trace.model_dump(
+            mode="json",
+            exclude={"trace_id", "tenant_id", "ingestion_job_id"},
+        )
+        metadata["tenant_id"] = trace.tenant_id
+        metadata["ingestion_job_id"] = trace.ingestion_job_id
+        if not hasattr(self._client, "trace"):
+            self._record_sdk_v4_event(trace.trace_id, "ingestion", metadata)
+            return
+        self._client.trace(
+            id=trace.trace_id,
+            name="equipment_ops_rag_ingestion",
+            metadata=metadata,
+        )
 
     def _record_event(self, langfuse_trace: object, name: str, payload: BaseModel | None) -> None:
         if payload is None:

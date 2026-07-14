@@ -1,3 +1,8 @@
+from equipment_ops_rag_platform.evaluation.calibration import (
+    RecallCalibrationSample,
+    RecallThresholdCalibration,
+    calibrate_recall_threshold,
+)
 from equipment_ops_rag_platform.evaluation.ci_guard import (
     MetricBaseline,
     MetricGuardResult,
@@ -22,6 +27,7 @@ from equipment_ops_rag_platform.evaluation.metrics import (
     GenerationEvaluationResult,
     LeakageBand,
     RetrievalEvaluationResult,
+    assert_scope_isolation,
     build_metrics_report,
     leakage_band_for_bm25_rank,
 )
@@ -41,9 +47,13 @@ __all__ = [
     "MetricRegression",
     "NegativeQuestion",
     "RetrievalEvaluationResult",
+    "RecallCalibrationSample",
+    "RecallThresholdCalibration",
     "assert_no_metric_regressions",
+    "assert_scope_isolation",
     "build_evaluation_dataset",
     "build_metrics_report",
+    "calibrate_recall_threshold",
     "check_metric_regressions",
     "is_case_stale",
     "leakage_band_for_bm25_rank",

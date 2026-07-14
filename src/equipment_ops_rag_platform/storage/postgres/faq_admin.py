@@ -34,6 +34,7 @@ class PostgresFAQAdminRepository:
         tenant_id: str,
         payload: FAQCreate,
         normalized_question: str,
+        manual_id: str | None,
         actor_id: str,
     ) -> FAQRecord:
         row = await self._fetchrow(
@@ -128,6 +129,7 @@ class PostgresFAQAdminRepository:
         tenant_id: str,
         faq_id: UUID,
         normalized_question: str,
+        manual_id: str | None,
     ) -> bool:
         value = await self._connection.fetchval(
             """
@@ -135,6 +137,7 @@ class PostgresFAQAdminRepository:
                 SELECT 1 FROM faq_entries
                 WHERE tenant_id = $1
                   AND normalized_question = $2
+                  AND manual_id IS NOT DISTINCT FROM $4
                   AND status = 'published'
                   AND id <> $3
             )
@@ -142,6 +145,7 @@ class PostgresFAQAdminRepository:
             tenant_id,
             normalized_question,
             faq_id,
+            manual_id,
         )
         return bool(value)
 

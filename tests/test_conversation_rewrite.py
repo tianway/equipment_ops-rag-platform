@@ -5,6 +5,7 @@ import pytest
 from equipment_ops_rag_platform.conversation import (
     ContextAwareQueryRewriter,
     ConversationTurn,
+    QueryRewriteGuard,
 )
 from equipment_ops_rag_platform.model_serving.types import ChatMessage
 
@@ -54,6 +55,46 @@ async def test_rewriter_keeps_topic_shift_original() -> None:
 
     assert result.rewritten_query == "另外，F1 故障是什么？"
     assert result.used_llm is False
+
+
+@pytest.mark.anyio
+async def test_rewrite_guard_allows_code_from_recent_user_message() -> None:
+    rewriter = ContextAwareQueryRewriter(
+        llm=FakeRewriteLLM('{"query":"E01 故障怎么处理？"}')
+    )
+
+    result = await rewriter.rewrite(
+        query="这个怎么处理？",
+        history=(_turn("user", "E01 是什么？"),),
+    )
+
+    assert result.rewritten_query == "E01 故障怎么处理？"
+    assert result.reason == "llm_rewrite"
+
+
+@pytest.mark.anyio
+async def test_rewrite_guard_rejects_assistant_only_replaced_and_deleted_codes() -> None:
+    assistant_injection = ContextAwareQueryRewriter(
+        llm=FakeRewriteLLM('{"query":"E02 故障怎么处理？"}')
+    )
+    injected = await assistant_injection.rewrite(
+        query="这个怎么处理？",
+        history=(_turn("assistant", "E02 表示过载"),),
+    )
+    guard = QueryRewriteGuard()
+
+    assert injected.rewritten_query == "这个怎么处理？"
+    assert injected.reason == "identifier_guard_rejected"
+    assert guard.accepts(
+        original_query="E01 怎么处理？",
+        rewritten_query="E02 怎么处理？",
+        history=(_turn("user", "E02 是什么？"),),
+    ) is False
+    assert guard.accepts(
+        original_query="E01 怎么处理？",
+        rewritten_query="这个怎么处理？",
+        history=(),
+    ) is False
 
 
 class FakeRewriteLLM:

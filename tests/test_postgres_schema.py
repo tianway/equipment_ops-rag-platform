@@ -15,6 +15,9 @@ def test_postgres_schema_contains_system_of_record_tables() -> None:
 
     for table_name in (
         "tenants",
+        "manuals",
+        "manual_versions",
+        "manual_unit_lineage",
         "documents",
         "ingestion_jobs",
         "evaluation_results",
@@ -31,6 +34,63 @@ def test_postgres_schema_contains_conversation_session_isolation_indexes() -> No
     assert "unique (tenant_id, user_id, session_id)" in schema
     assert "idx_conversation_sessions_tenant_user" in schema
     assert "idx_conversation_messages_session_turn" in schema
+
+
+def test_postgres_schema_contains_authoritative_manual_version_constraints() -> None:
+    schema = SCHEMA_PATH.read_text(encoding="utf-8").lower()
+
+    assert "create type manual_version_status" in schema
+    assert "unique (tenant_id, manual_key)" in schema
+    assert "unique (tenant_id, manual_id, content_hash)" in schema
+    assert "fk_manual_versions_manual_same_tenant" in schema
+    assert "fk_manuals_current_version_same_tenant" in schema
+    assert "current_version_id uuid" in schema
+    assert "ingestion_job_id uuid not null" in schema
+    assert "uq_manual_versions_ingestion_job_id" in schema
+
+
+def test_postgres_schema_persists_versioned_unit_lineage_without_deleting_history() -> None:
+    schema = SCHEMA_PATH.read_text(encoding="utf-8").lower()
+
+    assert "create table if not exists manual_unit_lineage" in schema
+    assert "from_version_id uuid" in schema
+    assert "to_version_id uuid not null" in schema
+    assert "previous_unit_pk text" in schema
+    assert "new_unit_pk text" in schema
+    assert "'reuse_vector'" in schema
+    assert "'remove'" in schema
+
+
+def test_documents_and_ingestion_jobs_reference_manual_version_identity() -> None:
+    schema = SCHEMA_PATH.read_text(encoding="utf-8").lower()
+
+    assert "alter table documents add column if not exists manual_id uuid" in schema
+    assert "alter table documents add column if not exists manual_version_id uuid" in schema
+    assert "alter table ingestion_jobs add column if not exists manual_id uuid" in schema
+    assert "alter table ingestion_jobs add column if not exists manual_version_id uuid" in schema
+
+
+def test_ingestion_jobs_persist_document_reference_stage_and_safe_failure_state() -> None:
+    schema = SCHEMA_PATH.read_text(encoding="utf-8").lower()
+
+    assert "storage_key text not null" in schema
+    assert "content_size bigint not null" in schema
+    assert "error_code text" in schema
+    assert "result jsonb not null" in schema
+    assert "queued_at timestamptz" in schema
+    assert "started_at timestamptz" in schema
+    assert "completed_at timestamptz" in schema
+    assert "chk_ingestion_jobs_stage" in schema
+    for stage in (
+        "parsing",
+        "normalizing",
+        "validating",
+        "embedding",
+        "indexing",
+        "publishing",
+        "completed",
+    ):
+        assert f"'{stage}'" in schema
 
 
 def test_postgres_schema_does_not_store_fault_code_retrieval_data() -> None:

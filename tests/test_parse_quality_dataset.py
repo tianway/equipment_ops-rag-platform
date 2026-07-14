@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from equipment_ops_rag_platform.ingestion.quality_dataset import (
@@ -97,3 +98,27 @@ def test_parse_quality_dataset_contains_cross_page_table_groups() -> None:
         "abb_acs150_fault_messages",
         "carrier_vfd_fault_codes",
     } <= groups
+
+
+def test_parse_quality_dataset_materializes_source_block_and_bbox_gold() -> None:
+    annotations = load_parse_quality_annotations(DATASET_PATH)
+
+    assert len(annotations) == 47
+    assert all(item.expected_source_page == item.source.pdf_page for item in annotations)
+    assert all(item.expected_block_types for item in annotations)
+    assert all(item.requires_bounding_box for item in annotations)
+    assert all(item.expected_page_disposition == "accepted" for item in annotations)
+
+
+def test_public_chinese_manual_manifest_is_hash_pinned_and_not_redistributed() -> None:
+    path = DATASET_PATH.with_name("public_manual_sources.json")
+    sources = json.loads(path.read_text(encoding="utf-8"))
+    annotation_urls = {
+        str(item.source.url) for item in load_parse_quality_annotations(DATASET_PATH)
+    }
+
+    assert len(sources) == 2
+    assert all(source["language"] == "zh-CN" for source in sources)
+    assert all(len(source["sha256"]) == 64 for source in sources)
+    assert all(source["url"] in annotation_urls for source in sources)
+    assert all("do_not_commit_pdf" in source["redistribution"] for source in sources)

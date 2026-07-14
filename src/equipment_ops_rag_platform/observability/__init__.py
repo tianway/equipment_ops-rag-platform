@@ -1,5 +1,6 @@
 from equipment_ops_rag_platform.observability.tracing import (
     GenerationTrace,
+    IngestionTrace,
     LangfuseTraceRecorder,
     ModelCost,
     ProvenanceTrace,
@@ -13,6 +14,7 @@ from equipment_ops_rag_platform.observability.tracing import (
 
 __all__ = [
     "GenerationTrace",
+    "IngestionTrace",
     "LangfuseTraceRecorder",
     "ModelCost",
     "ProvenanceTrace",

@@ -6,6 +6,7 @@ from equipment_ops_rag_platform.conversation.rewrite import (
     ContextAwareQueryRewriter,
     ConversationRole,
     ConversationTurn,
+    QueryRewriteGuard,
     QueryRewriteResult,
 )
 from equipment_ops_rag_platform.conversation.safety import (
@@ -31,5 +32,6 @@ __all__ = [
     "GenerationSafetyInput",
     "PostgresConversationStore",
     "QueryRewriteResult",
+    "QueryRewriteGuard",
     "StoredConversationTurn",
 ]

@@ -10,17 +10,30 @@ from equipment_ops_rag_platform.model_serving.types import (
 
 
 class TEIEmbedder:
-    def __init__(self, base_url: str, model_id: str, timeout_seconds: float = 30.0) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        model_id: str,
+        timeout_seconds: float = 30.0,
+        max_client_batch_size: int = 4,
+    ) -> None:
+        if max_client_batch_size < 1:
+            raise ValueError("max_client_batch_size must be at least 1")
         self._base_url = base_url.rstrip("/")
         self._model_id = model_id
         self._timeout = timeout_seconds
+        self._max_client_batch_size = max_client_batch_size
 
     async def embed_texts(self, texts: Sequence[str]) -> EmbeddingBatch:
+        vectors: list[list[float]] = []
         async with httpx.AsyncClient(base_url=self._base_url, timeout=self._timeout) as client:
-            response = await client.post("/embed", json={"inputs": list(texts)})
-            response.raise_for_status()
-        payload = response.json()
-        vectors = _coerce_embedding_vectors(payload)
+            for offset in range(0, len(texts), self._max_client_batch_size):
+                response = await client.post(
+                    "/embed",
+                    json={"inputs": list(texts[offset : offset + self._max_client_batch_size])},
+                )
+                response.raise_for_status()
+                vectors.extend(_coerce_embedding_vectors(response.json()))
         return EmbeddingBatch(model_id=self._model_id, vectors=vectors)
 
     @property
@@ -30,10 +43,19 @@ class TEIEmbedder:
 
 
 class TEIReranker:
-    def __init__(self, base_url: str, model_id: str, timeout_seconds: float = 30.0) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        model_id: str,
+        timeout_seconds: float = 30.0,
+        max_client_batch_size: int = 4,
+    ) -> None:
+        if max_client_batch_size < 1:
+            raise ValueError("max_client_batch_size must be at least 1")
         self._base_url = base_url.rstrip("/")
         self._model_id = model_id
         self._timeout = timeout_seconds
+        self._max_client_batch_size = max_client_batch_size
 
     async def rerank(
         self,
@@ -42,16 +64,28 @@ class TEIReranker:
         *,
         top_k: int | None = None,
     ) -> list[RerankResult]:
-        texts = [candidate.text for candidate in candidates]
+        reranked: list[RerankResult] = []
         async with httpx.AsyncClient(base_url=self._base_url, timeout=self._timeout) as client:
-            response = await client.post(
-                "/rerank",
-                json={"query": query, "texts": texts, "raw_scores": False},
-            )
-            response.raise_for_status()
+            for offset in range(0, len(candidates), self._max_client_batch_size):
+                batch = candidates[offset : offset + self._max_client_batch_size]
+                response = await client.post(
+                    "/rerank",
+                    json={
+                        "query": query,
+                        "texts": [candidate.text for candidate in batch],
+                        "raw_scores": False,
+                    },
+                )
+                response.raise_for_status()
+                reranked.extend(_coerce_rerank_results(response.json(), batch))
 
-        payload = response.json()
-        results = _coerce_rerank_results(payload, candidates)
+        results = [
+            item.model_copy(update={"rank": rank})
+            for rank, item in enumerate(
+                sorted(reranked, key=lambda item: item.score, reverse=True),
+                start=1,
+            )
+        ]
         if top_k is not None:
             return results[:top_k]
         return results

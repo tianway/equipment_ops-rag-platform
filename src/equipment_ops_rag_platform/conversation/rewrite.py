@@ -7,7 +7,10 @@ from pydantic import BaseModel
 
 from equipment_ops_rag_platform.model_serving.ports import ChatLLM
 from equipment_ops_rag_platform.model_serving.types import ChatMessage, ChatRole
-from equipment_ops_rag_platform.retrieval.query_routing import FaultCodeQueryRouter
+from equipment_ops_rag_platform.retrieval.query_routing import (
+    FaultCodeQueryRouter,
+    extract_fault_code_candidates,
+)
 
 
 class ConversationRole(StrEnum):
@@ -27,15 +30,41 @@ class QueryRewriteResult(BaseModel):
     reason: str
 
 
+class QueryRewriteGuard:
+    def accepts(
+        self,
+        *,
+        original_query: str,
+        rewritten_query: str,
+        history: Sequence[ConversationTurn],
+    ) -> bool:
+        original_codes = set(extract_fault_code_candidates(original_query))
+        rewritten_codes = set(extract_fault_code_candidates(rewritten_query))
+        if not original_codes.issubset(rewritten_codes):
+            return False
+        user_history_codes = {
+            code
+            for turn in history[-6:]
+            if turn.role is ConversationRole.user
+            for code in extract_fault_code_candidates(turn.content)
+        }
+        return (rewritten_codes - original_codes).issubset(user_history_codes)
+
+
 class ContextAwareQueryRewriter:
     _anaphora_pattern = re.compile(
         r"它|这个|那个|上述|上面|前面|刚才|该|其|这种|这类|继续|原因呢|怎么处理|怎么解决"
     )
     _topic_shift_pattern = re.compile(r"另外|换个|新问题|不相关|重新问|先不说")
 
-    def __init__(self, llm: ChatLLM | None = None) -> None:
+    def __init__(
+        self,
+        llm: ChatLLM | None = None,
+        guard: QueryRewriteGuard | None = None,
+    ) -> None:
         self._llm = llm
         self._router = FaultCodeQueryRouter()
+        self._guard = guard or QueryRewriteGuard()
 
     async def rewrite(
         self,
@@ -56,6 +85,17 @@ class ContextAwareQueryRewriter:
         rewritten = await self._rewrite_with_llm(query=normalized_query, history=history)
         if not rewritten:
             return _passthrough(normalized_query, "empty_llm_rewrite")
+        if not self._guard.accepts(
+            original_query=normalized_query,
+            rewritten_query=rewritten,
+            history=history,
+        ):
+            return QueryRewriteResult(
+                original_query=normalized_query,
+                rewritten_query=normalized_query,
+                used_llm=True,
+                reason="identifier_guard_rejected",
+            )
         return QueryRewriteResult(
             original_query=normalized_query,
             rewritten_query=rewritten,

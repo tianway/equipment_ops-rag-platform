@@ -18,6 +18,7 @@ def create_embedder(settings: Settings) -> Embedder:
             settings.tei_embedder_url,
             model_id=settings.embedding_model_id,
             timeout_seconds=settings.model_request_timeout_seconds,
+            max_client_batch_size=settings.tei_max_client_batch,
         )
     raise ValueError(f"Unsupported embedder provider: {settings.embedder_provider}")
 
@@ -28,6 +29,7 @@ def create_reranker(settings: Settings) -> Reranker:
             settings.tei_reranker_url,
             model_id=settings.reranker_model_id,
             timeout_seconds=settings.model_request_timeout_seconds,
+            max_client_batch_size=settings.tei_max_client_batch,
         )
     raise ValueError(f"Unsupported reranker provider: {settings.reranker_provider}")
 
